@@ -11,10 +11,11 @@ interface VoucherErrorDetail {
   ctx?: Record<string, any>
 }
 
-interface GenerateVoucherPayload {
+export interface GenerateVoucherPayload {
   otp: string
   transaction_pin: string
   amount: number
+  voucher_kind: string        
 }
 
 interface GenerateVoucherState {
@@ -34,9 +35,7 @@ const initialState: GenerateVoucherState = {
 export const generateVoucher = createAsyncThunk<
   any,
   GenerateVoucherPayload,
-  {
-    rejectValue: string | { detail: VoucherErrorDetail[] }
-  }
+  { rejectValue: string | { detail: VoucherErrorDetail[] } }
 >(
   'voucher/generate',
   async (payload, { rejectWithValue }) => {
@@ -44,13 +43,16 @@ export const generateVoucher = createAsyncThunk<
       const token =
         typeof window !== 'undefined' ? localStorage.getItem('token') : null
 
+      const formData = new URLSearchParams({
+        otp: payload.otp,
+        transaction_pin: payload.transaction_pin,
+        amount: payload.amount.toString(),
+        voucher_kind: payload.voucher_kind,
+      })
+
       const response = await axios.post(
         `${baseURL}voucher/generate`,
-        new URLSearchParams({
-          otp: payload.otp,
-          transaction_pin: payload.transaction_pin,
-          amount: payload.amount.toString(),
-        }),
+        formData,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -59,10 +61,13 @@ export const generateVoucher = createAsyncThunk<
           },
         }
       )
+
       return response.data
     } catch (error: any) {
       const apiError = error.response?.data
-      return rejectWithValue(apiError?.detail ? apiError : apiError?.message || 'Failed to generate voucher')
+      return rejectWithValue(
+        apiError?.detail ? apiError : apiError?.message || 'Failed to generate voucher'
+      )
     }
   }
 )

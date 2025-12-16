@@ -11,12 +11,15 @@ interface TransferState {
   loading: boolean
   success: boolean
   error: string | null
+  message: string | null
 }
 
 const initialState: TransferState = {
   loading: false,
   success: false,
   error: null,
+  message: null,
+
 }
 
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL
@@ -32,7 +35,7 @@ export const initiateTransferAdhocToSuper = createAsyncThunk(
       formData.append('amount', payload.amount.toString())
 
       const response = await axios.post(
-        `${baseURL}transfer/intiate/adhoc/to/super`,
+        `${baseURL}transfer/intiate/self_adhoc_to_super`,
         formData,
         {
           headers: {
@@ -47,8 +50,8 @@ export const initiateTransferAdhocToSuper = createAsyncThunk(
     } catch (error: any) {
       return rejectWithValue(
         error?.response?.data?.message ||
-          error?.response?.data?.detail ||
-          'Transfer failed',
+        error?.response?.data?.detail ||
+        'Transfer failed',
       )
     }
   },
@@ -62,6 +65,7 @@ const transferSlice = createSlice({
       state.loading = false
       state.success = false
       state.error = null
+      state.message = null
     },
   },
   extraReducers: (builder) => {
@@ -71,10 +75,13 @@ const transferSlice = createSlice({
         state.success = false
         state.error = null
       })
-      .addCase(initiateTransferAdhocToSuper.fulfilled, (state) => {
+      .addCase(initiateTransferAdhocToSuper.fulfilled, (state, action) => {
         state.loading = false
         state.success = true
+        state.message = action.payload?.detail || 'Transfer successful'
       })
+
+
       .addCase(initiateTransferAdhocToSuper.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string

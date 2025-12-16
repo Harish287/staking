@@ -2,43 +2,61 @@ import Cookies from 'js-cookie'
 import { jwtDecode } from 'jwt-decode'
 
 interface DecodedJWT {
-  exp: number // Expiration time (seconds since UNIX epoch)
-  sub: string // Subject (user ID or similar)
-  [key: string]: any // Other JWT claims (e.g., role, etc.)
+  exp: number
+  sub?: string 
+  role?: string
+  [key: string]: any 
 }
 
-// Function to retrieve the token (from Cookies or localStorage)
 export const getToken = (): string | null => {
-  return Cookies.get('token') || localStorage.getItem('token') || null
-}
-
-// Decode the JWT token and return the payload
-export const decodeJWT = (token: string): DecodedJWT | null => {
   try {
-    return jwtDecode<DecodedJWT>(token)
-  } catch (error) {
-    console.warn('Invalid JWT token:', error)
+    const token = Cookies.get('token')
+    return token || null
+  } catch {
     return null
   }
 }
 
-// Check if the token is expired
-export const isTokenExpired = (token: string): boolean => {
-  const decodedToken = decodeJWT(token)
-  if (!decodedToken) return true
 
-  const currentTime = Math.floor(Date.now() / 1000)
-  return decodedToken.exp < currentTime
+export const decodeJWT = (token: string): DecodedJWT | null => {
+  try {
+    return jwtDecode<DecodedJWT>(token)
+  } catch (error) {
+    console.warn('⚠️ Invalid JWT token:', error)
+    return null
+  }
 }
 
-// Check token validity & return a usable token
+export const isTokenExpired = (token: string): boolean => {
+  const decoded = decodeJWT(token)
+  if (!decoded || !decoded.exp) return true
+
+  const now = Math.floor(Date.now() / 1000)
+  const skewAllowance = 10 // seconds tolerance
+  return decoded.exp + skewAllowance < now
+}
+
 export const checkTokenValidity = (): string | null => {
   const token = getToken()
-  return token && !isTokenExpired(token) ? token : null
+  if (!token) return null
+
+  return isTokenExpired(token) ? null : token
 }
 
-// Remove token from storage (logout utility)
+export const setToken = (token: string, remember = false): void => {
+  Cookies.set('token', token, {
+    expires: remember ? 7 : undefined, 
+    sameSite: 'Lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+  })
+}
+
 export const removeToken = (): void => {
-  Cookies.remove('token')
-  localStorage.removeItem('token')
+  try {
+    Cookies.remove('token', { path: '/' })
+    localStorage.removeItem('token')
+  } catch (error) {
+    console.warn('⚠️ Failed to remove token:', error)
+  }
 }

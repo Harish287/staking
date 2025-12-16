@@ -7,7 +7,8 @@ interface WithdrawItem {
   full_name: string
   email: string
   status: string
-  date_time: string
+  created_date_time: string
+  reviewed_date_time: string | null
   source_wallet: string
   amount: number
   wallet: string
@@ -17,6 +18,7 @@ interface WithdrawItem {
   description: string
 }
 
+
 interface WithdrawListState {
   items: WithdrawItem[]
   total: number
@@ -24,6 +26,13 @@ interface WithdrawListState {
   page: number
   loading: boolean
   error: string | null
+}
+
+interface WithdrawListResponse {
+  items: WithdrawItem[]
+  total: number
+  total_pages: number
+  page: number
 }
 
 const initialState: WithdrawListState = {
@@ -37,42 +46,59 @@ const initialState: WithdrawListState = {
 
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL
 
+// Thunk with dynamic filters
+export const fetchWithdrawList = createAsyncThunk<
+  WithdrawListResponse,
+  {
+    review_status?: string
+    search?: string
+    page?: number
+    page_size?: number
+  },
+  { rejectValue: string }
+>('withdraw/list', async (params, thunkAPI) => {
+  try {
+    const token =
+      typeof window !== 'undefined'
+        ? localStorage.getItem('token')
+        : null
 
-export const fetchWithdrawList = createAsyncThunk(
-  'withdraw/list',
-  async (
-    {
-      review_status,
-      page,
-      page_size,
-    }: { review_status: string; page: number; page_size: number },
-    thunkAPI
-  ) => {
-    try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
-      const response = await axios.get(
-        `${baseURL}withdraw/list?review_status=${review_status}&page=${page}&page_size=${page_size}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/json',
-          },
-        }
-      )
-      return response.data
-    } catch (error: any) {
-      if (error.response?.status === 404 && error.response?.data?.detail === 'No records found') {
-        return {
-          items: [],
-          total: 0,
-          page,
-          total_pages: 0,
-        }
+    const query = new URLSearchParams()
+    if (params.review_status) query.append('review_status', params.review_status)
+    if (params.search) query.append('search', params.search)
+    if (params.page) query.append('page', params.page.toString())
+    if (params.page_size) query.append('page_size', params.page_size.toString())
+
+    const response = await axios.get<WithdrawListResponse>(
+      `${baseURL}withdraw/list?${query.toString()}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
       }
-      return thunkAPI.rejectWithValue(error.response?.data?.message || 'Failed to fetch')
+    )
+
+    return response.data
+  } catch (error: any) {
+    if (
+      error.response?.status === 404 &&
+      error.response?.data?.detail === 'No records found'
+    ) {
+      return {
+        items: [],
+        total: 0,
+        page: params.page || 1,
+        total_pages: 0,
+      }
     }
+
+    return thunkAPI.rejectWithValue(
+      error.response?.data?.message || 'Failed to fetch withdrawals'
+    )
   }
-)
+})
+
 
 const withdrawListSlice = createSlice({
   name: 'withdrawList',
@@ -86,17 +112,17 @@ const withdrawListSlice = createSlice({
       })
       .addCase(fetchWithdrawList.fulfilled, (state, action) => {
         state.loading = false
-        state.items = action.payload.items || []
-        state.total = action.payload.total || 0
-        state.page = action.payload.page || 1
-        state.total_pages = action.payload.total_pages || 0
+        state.items = action.payload.items
+        state.total = action.payload.total
+        state.page = action.payload.page
+        state.total_pages = action.payload.total_pages
       })
-
       .addCase(fetchWithdrawList.rejected, (state, action) => {
         state.loading = false
-        state.error = action.payload as string
+        state.error = action.payload || 'Something went wrong'
       })
   },
 })
+
 
 export default withdrawListSlice.reducer

@@ -1,9 +1,12 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
-import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import React, { useEffect, useRef, useState } from 'react'
+import { useAppSelector, useAppDispatch } from '@/store/hooks'
+import {
+  decideWithdrawRequest,
+  resetWithdrawAction,
+} from '@/store/slices/admin/withdrawDecideSlice'
 import { fetchWithdrawList } from '@/store/slices/admin/withdrawlistSlice'
-import WithdrawAction from '../page'
 import Image from 'next/image'
 import kaitimg from '../../../../assets/logo2x.png'
 import {
@@ -13,53 +16,59 @@ import {
   Calendar,
   User,
   Mail,
-  DollarSign,
   Clock,
   CheckCircle,
   XCircle,
   AlertCircle,
   RefreshCw,
-  Download,
-  X,
-  CreditCard,
   FileText,
   TrendingUp,
   Users,
-  Activity,
+  CreditCard,
+  X,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 interface WithdrawItem {
   withdraw_request_id: string
   user_id: string
-  date_time: string
+  date_time?: string
+  created_date_time?: string
   full_name: string
   email: string
   amount: number
   status: string
+  wallet: string | null
   beneficiary_nick_name: string
   description: string
+  source_wallet?: string
 }
 
-export default function PendingWithdrawRequests() {
+export default function WithdrawRequestsPage() {
   const dispatch = useAppDispatch()
-  const { items, loading, error, total, total_pages, page } = useAppSelector(
+  const { items, loading, error, total, total_pages } = useAppSelector(
     (state) => state.withdrawList,
+  )
+  const { loading: actionLoading } = useAppSelector(
+    (state) => state.withdrawAction,
   )
 
   const [openDialog, setOpenDialog] = useState(false)
-  const [selectedWithdrawId, setSelectedWithdrawId] = useState<string | null>(
-    null,
-  )
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
+  const [selectedItem, setSelectedItem] = useState<WithdrawItem | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('pending')
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [comment, setComment] = useState('Approved by admin')
+  const [notifyUser, setNotifyUser] = useState(true)
+  const [actionBtn, setActionBtn] = useState<'approve' | 'reject' | null>(null)
+
+  const debounceRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
     dispatch(
@@ -71,41 +80,105 @@ export default function PendingWithdrawRequests() {
     )
   }, [dispatch, statusFilter, currentPage, pageSize])
 
-  const handleOpenDialog = (withdrawId: string, userId: string) => {
-    setSelectedWithdrawId(withdrawId)
-    setSelectedUserId(userId)
-    setOpenDialog(true)
-  }
-
-  const handleCloseDialog = () => {
-    setOpenDialog(false)
-    setSelectedWithdrawId(null)
-    setSelectedUserId(null)
-  }
-
-  const handleRefresh = () => {
+  const handleSearch = () => {
     dispatch(
       fetchWithdrawList({
         review_status: statusFilter,
-        page: currentPage,
+        search: searchTerm.trim(),
+        page: 1,
         page_size: pageSize,
       }),
     )
   }
 
+  const [copiedTx, setCopiedTx] = useState<string | null>(null)
+
+  const handleCopy = (text: string | null) => {
+    if (!text) return
+    navigator.clipboard.writeText(text)
+    setCopiedTx(text)
+    setTimeout(() => setCopiedTx(null), 1500)
+  }
+
+  const handleOpenDialog = (item: WithdrawItem) => {
+    setSelectedItem(item)
+    setComment('Approved by admin')
+    setNotifyUser(true)
+    setOpenDialog(true)
+  }
   const handlePageChange = (newPage: number) => {
     setCurrentPage(newPage)
   }
 
   const handlePageSizeChange = (newPageSize: number) => {
     setPageSize(newPageSize)
-    setCurrentPage(1) // Reset to first page when changing page size
+    setCurrentPage(1)
+  }
+  const handleCloseDialog = () => {
+    setOpenDialog(false)
+    setSelectedItem(null)
   }
 
-  const handleStatusFilterChange = (newStatus: string) => {
-    setStatusFilter(newStatus)
-    setCurrentPage(1) // Reset to first page when changing filter
+  const handleAction = async (action: 'approve' | 'reject') => {
+    if (!selectedItem) return
+    setActionBtn(action)
+
+    try {
+      const result = await dispatch(
+        decideWithdrawRequest({
+          withdraw_request_id: selectedItem.withdraw_request_id,
+          user_id: selectedItem.user_id,
+          action,
+          comment,
+          notify_user: notifyUser,
+        })
+      ).unwrap()
+
+      const message =
+        result?.detail ||
+        `Withdraw Request for ${selectedItem.full_name} is ${action}ed by Admin.`
+
+      if (action === 'approve') toast.success(message)
+      else toast.error(message)
+
+      handleCloseDialog()
+
+      // 🔥 REFRESH ONLY TABLE BODY
+      dispatch(
+        fetchWithdrawList({
+          review_status: statusFilter,
+          page: currentPage,
+          page_size: pageSize,
+        })
+      )
+
+    } catch (error: any) {
+      const errMsg =
+        typeof error === 'string'
+          ? error
+          : error?.detail || error?.message || 'Failed to process withdrawal request.'
+      toast.error(errMsg)
+      handleCloseDialog()
+
+      // 🔥 REFRESH ONLY TABLE BODY
+      dispatch(
+        fetchWithdrawList({
+          review_status: statusFilter,
+          page: currentPage,
+          page_size: pageSize,
+        })
+      )
+
+    } finally {
+      setActionBtn(null)
+      dispatch(resetWithdrawAction())
+    }
   }
+
+
+
+
+
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -115,8 +188,6 @@ export default function PendingWithdrawRequests() {
         return 'bg-green-100 text-green-800 border-green-200'
       case 'rejected':
         return 'bg-red-100 text-red-800 border-red-200'
-      // case 'processing':
-      //   return 'bg-blue-100 text-blue-800 border-blue-200'
       default:
         return 'bg-gray-100 text-gray-800 border-gray-200'
     }
@@ -130,481 +201,220 @@ export default function PendingWithdrawRequests() {
         return <CheckCircle size={14} />
       case 'rejected':
         return <XCircle size={14} />
-      // case 'processing':
-      //   return <Activity size={14} />
       default:
         return <AlertCircle size={14} />
     }
   }
 
-  const filteredItems = items.filter(
-    (item: WithdrawItem) =>
-      item.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.beneficiary_nick_name
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()),
-  )
-
-  const totalAmount = filteredItems.reduce((sum, item) => sum + item.amount, 0)
-  const totalRequests = filteredItems.length
-
-  // Calculate pagination info
+  const totalAmount = items.reduce((sum, i) => sum + i.amount, 0)
   const startItem = (currentPage - 1) * pageSize + 1
   const endItem = Math.min(currentPage * pageSize, total)
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-500 via-purple-600 to-purple-700 flex items-center justify-center p-4">
-        <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-8 border border-white/30 shadow-xl">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-white mx-auto mb-4"></div>
-          <p className="text-white font-medium text-center">
-            Loading withdraw requests...
+  // if (loading) {
+  //   return (
+  //     <div className="flex items-center justify-center h-screen bg-gradient-to-br from-blue-500 via-purple-600 to-purple-700 text-white">
+  //       <div className="flex flex-col items-center gap-4">
+  //         <div className="animate-spin h-10 w-10 border-t-2 border-b-2 border-white rounded-full" />
+  //         <p>Loading withdraw requests...</p>
+  //       </div>
+  //     </div>
+  //   )
+  // }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-500 via-purple-600 to-purple-700 p-6">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-8 text-white">
+        <h1 className="text-3xl font-bold">Withdraw Requests</h1>
+        <button
+          onClick={() =>
+            dispatch(
+              fetchWithdrawList({
+                review_status: statusFilter,
+                page: currentPage,
+                page_size: pageSize,
+              }),
+            )
+          }
+          className="flex items-center gap-2 px-4 py-2 bg-white/20 border border-white/30 rounded-xl hover:bg-white/30 transition-all"
+        >
+          <RefreshCw size={16} /> Refresh
+        </button>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 text-white">
+        <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-6 shadow-lg">
+          <p className="text-white/70 text-sm">Total Requests</p>
+          <p className="text-3xl font-bold">{total}</p>
+        </div>
+        <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-6 shadow-lg">
+          <p className="text-white/70 text-sm">Current Page</p>
+          <p className="text-3xl font-bold">{currentPage}</p>
+        </div>
+        <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-6 shadow-lg">
+          <p className="text-white/70 text-sm">Total Amount</p>
+          <p className="text-3xl font-bold">
+            {totalAmount.toLocaleString('en-IN')}
+          </p>
+        </div>
+        <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-6 shadow-lg">
+          <p className="text-white/70 text-sm">Unique Users</p>
+          <p className="text-3xl font-bold">
+            {new Set(items.map((i) => i.user_id)).size}
           </p>
         </div>
       </div>
-    )
-  }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-500 via-purple-600 to-purple-700 p-4 lg:p-6">
-      {/* Header Section */}
-      <div className="mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 space-y-4 lg:space-y-0">
-          <div className="flex items-center space-x-4">
-            <div className="p-4 bg-white/20 backdrop-blur-sm rounded-2xl shadow-lg border border-white/30">
-              <CreditCard className="text-white" size={28} />
-            </div>
-            <div>
-              <h1 className="text-3xl lg:text-4xl font-bold text-white mb-2">
-                Withdraw Requests
-              </h1>
-              <p className="text-white/80 text-lg">
-                Manage and review withdrawal requests
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={handleRefresh}
-              disabled={loading}
-              className="flex items-center space-x-2 px-4 py-3 bg-white/20 backdrop-blur-sm border border-white/30 rounded-xl hover:bg-white/30 transition-all shadow-lg text-white"
-            >
-              <RefreshCw
-                className={`${loading ? 'animate-spin' : ''}`}
-                size={16}
-              />
-              <span>Refresh</span>
-            </button>
-          </div>
+      {/* Search and Filter */}
+      <div className="bg-white/90 rounded-2xl p-4 shadow-lg mb-6 flex flex-col sm:flex-row sm:justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Search size={18} className="text-gray-500" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by name, email, or beneficiary..."
+            className="px-3 py-2 border border-gray-200 rounded-lg focus:outline-none w-72"
+          />
+          {/* 🔍 Search Button */}
+          <button
+            onClick={handleSearch}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
+            disabled={loading}
+          >
+            Search
+          </button>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-white shadow-xl hover:bg-white/20 transition-all">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-white/70 text-sm font-medium mb-1">
-                  Total Requests
-                </p>
-                <p className="text-3xl font-bold">{total.toLocaleString()}</p>
-              </div>
-              <div className="p-3 bg-white/20 rounded-xl">
-                <FileText className="text-white" size={24} />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-white shadow-xl hover:bg-white/20 transition-all">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-white/70 text-sm font-medium mb-1">
-                  Current Page
-                </p>
-                <p className="text-3xl font-bold">
-                  {
-                    filteredItems.filter(
-                      (item) => item.status.toLowerCase() === 'pending',
-                    ).length
-                  }
-                </p>
-              </div>
-              <div className="p-3 bg-white/20 rounded-xl">
-                <Clock className="text-white" size={24} />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-white shadow-xl hover:bg-white/20 transition-all">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-white/70 text-sm font-medium mb-1">
-                  Total Amount
-                </p>
-                <p className="text-3xl font-bold">
-                  ₹{totalAmount.toLocaleString()}
-                </p>
-              </div>
-              <div className="p-3 bg-white/20 rounded-xl">
-                <TrendingUp className="text-white" size={24} />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-6 text-white shadow-xl hover:bg-white/20 transition-all">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-white/70 text-sm font-medium mb-1">
-                  Unique Users
-                </p>
-                <p className="text-3xl font-bold">
-                  {new Set(filteredItems.map((item) => item.user_id)).size}
-                </p>
-              </div>
-              <div className="p-3 bg-white/20 rounded-xl">
-                <Users className="text-white" size={24} />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Controls */}
-        <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 shadow-xl border border-white/20">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
-            <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
-              {/* Search */}
-              <div className="relative">
-                <Search
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                  size={20}
-                />
-                <input
-                  type="text"
-                  placeholder="Search by name, email, or beneficiary..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full sm:w-80 bg-white shadow-sm"
-                />
-              </div>
-
-              {/* Status Filter */}
-              <div className="relative">
-                <Filter
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                  size={16}
-                />
-                <select
-                  value={statusFilter}
-                  onChange={(e) => handleStatusFilterChange(e.target.value)}
-                  className="pl-10 pr-8 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none bg-white shadow-sm"
-                >
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                  {/* <option value="processing">Processing</option> */}
-                </select>
-              </div>
-
-              {/* Page Size Selector */}
-            </div>
-
-            {/* View Toggle */}
-            <div className="flex items-center space-x-2 bg-gray-100 rounded-xl p-1">
-              <button
-                onClick={() => setViewMode('table')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                  viewMode === 'table'
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-md'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-white'
-                }`}
-              >
-                Table
-              </button>
-              <button
-                onClick={() => setViewMode('cards')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                  viewMode === 'cards'
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-md'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-white'
-                }`}
-              >
-                Cards
-              </button>
-            </div>
-          </div>
+        <div className="flex items-center gap-3">
+          <Filter size={16} className="text-gray-500" />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-200 rounded-lg focus:outline-none"
+          >
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
         </div>
       </div>
 
-      {/* Error State */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 mb-6 shadow-lg">
-          <div className="flex items-center space-x-3">
-            <XCircle className="text-red-500 flex-shrink-0" size={20} />
-            <div>
-              <h3 className="text-red-800 font-medium">Error Loading Data</h3>
-              <p className="text-red-600 text-sm mt-1">{error}</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Data Info */}
-
-      {/* Content */}
-      {viewMode === 'table' ? (
-        /* Table View */
-        <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
-                <tr>
-                  <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                    <div className="flex items-center space-x-2">
-                      <Calendar size={14} />
-                      <span>Date</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                    <div className="flex items-center space-x-2">
-                      <User size={14} />
-                      <span>User</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                    <div className="flex items-center space-x-2">
-                      <Mail size={14} />
-                      <span>Email</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                    <div className="flex items-center space-x-2">
-                      <DollarSign size={14} />
-                      <span>Amount</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                    <div className="flex items-center space-x-2">
-                      <AlertCircle size={14} />
-                      <span>Status</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                    <div className="flex items-center space-x-2">
-                      <CreditCard size={14} />
-                      <span>Beneficiary</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                    <div className="flex items-center space-x-2">
-                      <FileText size={14} />
-                      <span>Description</span>
-                    </div>
-                  </th>
-                  {statusFilter === 'pending' && (
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                      Action
-                    </th>
-                  )}
+      {/* Table */}
+      <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-100 text-gray-700">
+            <tr>
+              <th className="px-4 py-3 text-left">Date</th>
+              <th className="px-4 py-3 text-left">User</th>
+              <th className="px-4 py-3 text-left">Email</th>
+              <th className="px-4 py-3 text-left">Amount</th>
+              <th className="px-4 py-3 text-left">Status</th>
+              <th className="px-4 py-3 text-left">Beneficiary</th>
+              <th className="px-4 py-3 text-left">Description</th>
+              <th className="px-4 py-3 text-left">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              // 🔥 Only Table Body Loading
+              [...Array(5)].map((_, i) => (
+                <tr key={i} className="animate-pulse border-t border-gray-100">
+                  <td className="px-4 py-3"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
+                  <td className="px-4 py-3"><div className="h-4 bg-gray-200 rounded w-32"></div></td>
+                  <td className="px-4 py-3"><div className="h-4 bg-gray-200 rounded w-40"></div></td>
+                  <td className="px-4 py-3"><div className="h-4 bg-gray-200 rounded w-20"></div></td>
+                  <td className="px-4 py-3"><div className="h-5 bg-gray-200 rounded w-16"></div></td>
+                  <td className="px-4 py-3"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
+                  <td className="px-4 py-3"><div className="h-4 bg-gray-200 rounded w-32"></div></td>
+                  <td className="px-4 py-3"><div className="h-5 bg-gray-200 rounded w-12"></div></td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filteredItems.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={statusFilter === 'pending' ? 8 : 7}
-                      className="px-6 py-12 text-center"
+              ))
+            ) : items.length === 0 ? (
+              // 🔥 No Results
+              <tr>
+                <td colSpan={8} className="text-center py-6 text-gray-500">
+                  No withdrawal requests found.
+                </td>
+              </tr>
+            ) : (
+              // 🔥 Normal Loaded Rows
+              items.map((item) => (
+                <tr
+                  key={item.withdraw_request_id}
+                  className="border-t border-gray-100 hover:bg-gray-50 transition"
+                >
+                  <td className="px-4 py-3">
+                    {new Date(item.created_date_time).toLocaleDateString()}
+                  </td>
+                  <td className="px-4 py-3 font-medium">{item.full_name}</td>
+                  <td className="px-4 py-3">
+                    {item.email}
+                    <br />
+                    <p className='text-gray-400'>{item?.source_wallet}</p>
+                  </td>
+                  <td className="px-4 py-3 flex items-center gap-1">
+                    <Image src={kaitimg} alt="KAIT" width={16} height={16} />
+                    {item.amount.toLocaleString('en-IN')}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-flex items-center gap-1 px-3 py-1 border rounded-full text-xs font-medium ${getStatusColor(item.status)}`}
                     >
-                      <div className="flex flex-col items-center">
-                        <FileText className="h-12 w-12 text-gray-400 mb-4" />
-                        <h3 className="text-lg font-medium text-gray-900 mb-2">
-                          No requests found
-                        </h3>
-                        <p className="text-gray-600">
-                          {searchTerm
-                            ? 'Try adjusting your search terms'
-                            : 'No withdrawal requests match the selected filters'}
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredItems.map((item: WithdrawItem) => (
-                    <tr
-                      key={item.withdraw_request_id}
-                      className="hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 transition-all"
-                    >
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {new Date(item.date_time).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold shadow-lg">
-                            {item.full_name.charAt(0).toUpperCase()}
-                          </div>
-                          <span className="font-medium text-gray-900">
-                            {item.full_name}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
-                        {item.email}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
+                      {getStatusIcon(item.status)}
+                      {item.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">{item.beneficiary_nick_name}
+                    <div className=" whitespace-nowrap text-sm text-gray-600">
+                      {item.wallet ? (
                         <div className="flex items-center space-x-2">
-                          <Image
-                            src={kaitimg}
-                            width={20}
-                            height={20}
-                            className="object-contain"
-                            alt="KAIT Logo"
-                          />
-                          <span className="font-bold text-gray-900">
-                            {item.amount.toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center space-x-1 px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(item.status)}`}
-                        >
-                          {getStatusIcon(item.status)}
-                          <span className="capitalize">{item.status}</span>
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {item.beneficiary_nick_name}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-600 max-w-xs truncate">
-                        {item.description}
-                      </td>
-                      {statusFilter === 'pending' && (
-                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span className="truncate max-w-[150px]">{item.wallet}</span>
+
                           <button
-                            onClick={() =>
-                              handleOpenDialog(
-                                item.withdraw_request_id,
-                                item.user_id,
-                              )
-                            }
-                            className="inline-flex items-center space-x-1 px-3 py-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all shadow-md text-sm font-medium"
+                            onClick={() => handleCopy(item.wallet)}  // ✅ Copies ONLY wallet
+                            className="p-1 rounded hover:bg-gray-100 transition"
+                            title="Copy Wallet Address"
                           >
-                            <Eye size={14} />
-                            <span>View</span>
+                            {copiedTx === item.wallet ? (
+                              <CheckCircle className="text-green-500" size={16} />
+                            ) : (
+                              <FileText className="text-gray-500" size={16} />
+                            )}
                           </button>
-                        </td>
+                        </div>
+                      ) : (
+                        '-'
                       )}
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        /* Cards View */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredItems.length === 0 ? (
-            <div className="col-span-full text-center py-12 bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20">
-              <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                No requests found
-              </h3>
-              <p className="text-gray-600">
-                {searchTerm
-                  ? 'Try adjusting your search terms'
-                  : 'No withdrawal requests match the selected filters'}
-              </p>
-            </div>
-          ) : (
-            filteredItems.map((item: WithdrawItem) => (
-              <div
-                key={item.withdraw_request_id}
-                className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 p-6 hover:shadow-2xl hover:scale-105 transition-all duration-300"
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold shadow-lg">
-                      {item.full_name.charAt(0).toUpperCase()}
                     </div>
-                    <div>
-                      <h3 className="font-semibold text-gray-900">
-                        {item.full_name}
-                      </h3>
-                      <p className="text-gray-500 text-sm">{item.email}</p>
-                    </div>
-                  </div>
-                  <span
-                    className={`inline-flex items-center space-x-1 px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(item.status)}`}
-                  >
-                    {getStatusIcon(item.status)}
-                    <span className="capitalize">{item.status}</span>
-                  </span>
-                </div>
+                  </td>
+                  <td className="px-4 py-3">{item.description}</td>
 
-                <div className="space-y-3 mb-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600 text-sm font-medium">
-                      Amount
-                    </span>
-                    <div className="flex items-center space-x-2">
-                      <Image
-                        src={kaitimg}
-                        width={16}
-                        height={16}
-                        className="object-contain"
-                        alt="KAIT Logo"
-                      />
-                      <span className="font-bold text-gray-900">
-                        {item.amount.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600 text-sm font-medium">
-                      Date
-                    </span>
-                    <span className="text-gray-900 text-sm">
-                      {new Date(item.date_time).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600 text-sm font-medium">
-                      Beneficiary
-                    </span>
-                    <span className="text-gray-900 text-sm">
-                      {item.beneficiary_nick_name}
-                    </span>
-                  </div>
-                  <div className="pt-2 border-t border-gray-100">
-                    <span className="text-gray-600 text-sm font-medium">
-                      Description
-                    </span>
-                    <p className="text-gray-900 text-sm mt-1 line-clamp-2">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
+                  <td className="px-4 py-3">
+                    {item.status === 'pending' ? (
+                      <button
+                        onClick={() => handleOpenDialog(item)}
+                        className="px-3 py-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg text-xs font-medium shadow hover:scale-105 transition"
+                      >
+                        <Eye size={12} className="inline mr-1" />
+                        View
+                      </button>
+                    ) : (
+                      <span className="text-gray-400 text-xs">—</span>
+                    )}
+                  </td>
 
-                {statusFilter === 'pending' && (
-                  <div className="pt-4 border-t border-gray-100">
-                    <button
-                      onClick={() =>
-                        handleOpenDialog(item.withdraw_request_id, item.user_id)
-                      }
-                      className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-xl hover:from-blue-600 hover:to-purple-700 transition-all shadow-lg font-medium"
-                    >
-                      <Eye size={16} />
-                      <span>View Details</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      )}
 
+                </tr>
+              ))
+            )}
+          </tbody>
+
+        </table>
+      </div>
+
+      {/* Pagination */}
       {total > 0 && (
         <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-4 mt-6 shadow-lg border border-white/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           {/* Page Info */}
@@ -624,11 +434,10 @@ export default function PendingWithdrawRequests() {
             <button
               onClick={() => handlePageChange(1)}
               disabled={currentPage === 1}
-              className={`p-2 rounded-lg transition-colors ${
-                currentPage === 1
-                  ? 'text-gray-400 cursor-not-allowed'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-              }`}
+              className={`p-2 rounded-lg transition-colors ${currentPage === 1
+                ? 'text-gray-400 cursor-not-allowed'
+                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                }`}
             >
               <ChevronsLeft size={20} />
             </button>
@@ -637,11 +446,10 @@ export default function PendingWithdrawRequests() {
             <button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              className={`p-2 rounded-lg transition-colors ${
-                currentPage === 1
-                  ? 'text-gray-400 cursor-not-allowed'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-              }`}
+              className={`p-2 rounded-lg transition-colors ${currentPage === 1
+                ? 'text-gray-400 cursor-not-allowed'
+                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                }`}
             >
               <ChevronLeft size={20} />
             </button>
@@ -666,11 +474,10 @@ export default function PendingWithdrawRequests() {
                     <button
                       key={i}
                       onClick={() => handlePageChange(i)}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                        i === currentPage
-                          ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-md'
-                          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                      }`}
+                      className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${i === currentPage
+                        ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-md'
+                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                        }`}
                     >
                       {i}
                     </button>,
@@ -684,11 +491,10 @@ export default function PendingWithdrawRequests() {
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === total_pages}
-              className={`p-2 rounded-lg transition-colors ${
-                currentPage === total_pages
-                  ? 'text-gray-400 cursor-not-allowed'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-              }`}
+              className={`p-2 rounded-lg transition-colors ${currentPage === total_pages
+                ? 'text-gray-400 cursor-not-allowed'
+                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                }`}
             >
               <ChevronRight size={20} />
             </button>
@@ -697,11 +503,10 @@ export default function PendingWithdrawRequests() {
             <button
               onClick={() => handlePageChange(total_pages)}
               disabled={currentPage === total_pages}
-              className={`p-2 rounded-lg transition-colors ${
-                currentPage === total_pages
-                  ? 'text-gray-400 cursor-not-allowed'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-              }`}
+              className={`p-2 rounded-lg transition-colors ${currentPage === total_pages
+                ? 'text-gray-400 cursor-not-allowed'
+                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                }`}
             >
               <ChevronsRight size={20} />
             </button>
@@ -727,36 +532,61 @@ export default function PendingWithdrawRequests() {
       )}
 
       {/* Dialog */}
-      {openDialog && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between p-6 border-b border-gray-200">
-              <h2 className="text-xl font-semibold text-gray-900">
-                Withdraw Request Details
+      {openDialog && selectedItem && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div className="flex justify-between items-center p-5 border-b border-gray-200">
+              <h2 className="text-lg font-semibold">
+                Withdraw Request – {selectedItem.full_name}
               </h2>
               <button
                 onClick={handleCloseDialog}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                className="p-2 hover:bg-gray-100 rounded-lg"
               >
-                <X size={20} className="text-gray-500" />
+                <X size={20} />
               </button>
             </div>
-            <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
-              {selectedWithdrawId && selectedUserId && (
-                <WithdrawAction
-                  withdraw_request_id={selectedWithdrawId}
-                  user_id={selectedUserId}
-                  onClose={handleCloseDialog}
+
+            <div className="p-6 space-y-4">
+              <div className="flex justify-between">
+                <p className="text-gray-600">Amount:</p>
+                <p className="font-semibold">
+                  {selectedItem.amount.toLocaleString('en-IN')}
+                </p>
+              </div>
+
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                rows={3}
+              />
+
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={notifyUser}
+                  onChange={(e) => setNotifyUser(e.target.checked)}
                 />
-              )}
-            </div>
-            <div className="flex justify-end p-6 border-t border-gray-200">
-              <button
-                onClick={handleCloseDialog}
-                className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
-              >
-                Close
-              </button>
+                Notify user
+              </label>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => handleAction('approve')}
+                  disabled={actionLoading || actionBtn === 'approve'}
+                  className="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 font-medium"
+                >
+                  {actionBtn === 'approve' ? 'Approving...' : 'Approve'}
+                </button>
+                <button
+                  onClick={() => handleAction('reject')}
+                  disabled={actionLoading || actionBtn === 'reject'}
+                  className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 font-medium"
+                >
+                  {actionBtn === 'reject' ? 'Rejecting...' : 'Reject'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -764,6 +594,7 @@ export default function PendingWithdrawRequests() {
     </div>
   )
 }
+
 
 // 'use client'
 

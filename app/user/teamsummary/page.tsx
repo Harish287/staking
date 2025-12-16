@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import {
   fetchUserData,
@@ -11,17 +11,34 @@ import { CircularProgress, Box, Typography } from '@mui/material'
 import Groups2Icon from '@mui/icons-material/Groups2'
 import Kait from '../../../assets/logo2x.png'
 import Image from 'next/image'
+import { fetchBinaryInfo } from '@/store/slices/binaryinfoslice'
 
 export default function TeamPage() {
   const dispatch = useAppDispatch()
   const { data, loading, error } = useAppSelector((state) => state.UserTree)
+
   const [selectedUserId, setSelectedUserId] = useState<string | undefined>(
     undefined,
   )
 
+  const { data: BinaryInfo, loading: BinaryInfoloading, error: Binaryerror } =
+    useAppSelector((state) => state.binaryInfo)
+
   useEffect(() => {
-    dispatch(fetchUserData(selectedUserId))
-  }, [dispatch, selectedUserId])
+    dispatch(fetchUserData(selectedUserId || undefined))
+  }, [selectedUserId])
+  
+  const lastBinaryFetchRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!data?.id) return
+
+    if (lastBinaryFetchRef.current === data.id) return
+    lastBinaryFetchRef.current = data.id
+
+    dispatch(fetchBinaryInfo(data.id))
+  }, [data?.id])
+
 
   const hasTeamData = !!data?.team_tree?.length
 
@@ -59,6 +76,44 @@ export default function TeamPage() {
         )}
       </div>
 
+      {/* Binary Info */}
+      <div className="mt-2">
+        <div className="flex gap-4 mt-1">
+          {BinaryInfoloading ? (
+            <>
+              <div className="flex-1 bg-blue-100 p-4 rounded space-y-2">
+                <div className="h-4 bg-blue-200 rounded w-3/4 animate-pulse"></div>
+                <div className="h-4 bg-blue-200 rounded w-2/3 animate-pulse"></div>
+                <div className="h-4 bg-blue-200 rounded w-1/2 animate-pulse"></div>
+              </div>
+              <div className="flex-1 bg-red-100 p-4 rounded space-y-2">
+                <div className="h-4 bg-red-200 rounded w-3/4 animate-pulse"></div>
+                <div className="h-4 bg-red-200 rounded w-2/3 animate-pulse"></div>
+                <div className="h-4 bg-red-200 rounded w-1/2 animate-pulse"></div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex-1 bg-blue-100 text-center p-2 rounded">
+                Left Direct Referral: {BinaryInfo?.left_direct_count ?? 0}
+                <br />
+                Left Total Team: {BinaryInfo?.left_team_count ?? 0}
+                <br />
+                <span>Left volume: {BinaryInfo?.left_team_business ?? 0}</span>
+              </div>
+
+              <div className="flex-1 bg-red-100 text-center p-2 rounded">
+                Right Direct Referral: {BinaryInfo?.right_direct_count ?? 0}
+                <br />
+                Right Total Team: {BinaryInfo?.right_team_count ?? 0}
+                <br />
+                <span>Right volume: {BinaryInfo?.right_team_business ?? 0}</span>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
       {loading && <CircularProgress sx={{ mt: 3 }} />}
       {error && (
         <Typography color="error" variant="body2" sx={{ mt: 2 }}>
@@ -71,9 +126,7 @@ export default function TeamPage() {
           <TeamTreeMUI
             team={data.team_tree}
             root_user_id={data.id}
-            onNodeClick={(id: React.SetStateAction<string | undefined>) =>
-              setSelectedUserId(id)
-            }
+            onNodeClick={(id: string | undefined) => setSelectedUserId(id)}
           />
         </Box>
       )}

@@ -2,18 +2,18 @@ import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit'
 import axios from 'axios'
 
 interface StakeItem {
-  user:string
-  email:string
+  user: string
+  email: string
   contract: string
   invested: number
   invested_on: string
-  description: string
+  description?: string
   completed: number
-  plan:string
+  plan: string
   remaining: number
-  total:number
+  total: number
   ros_earned: number
-  status: boolean
+  matured: boolean
 }
 
 interface StakeListResponse {
@@ -33,8 +33,9 @@ interface StakeListState {
 const initialState: StakeListState = {
   data: null,
   loading: false,
-  error: null,
+  error: null
 }
+
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL
 
 export const fetchStakeList = createAsyncThunk(
@@ -48,13 +49,12 @@ export const fetchStakeList = createAsyncThunk(
       const res = await axios.get(`${baseURL}stake/list`, {
         params: { stake_status, page, page_size },
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
+          Authorization: `Bearer ${localStorage.getItem('token')}`
+        }
       })
       return res.data as StakeListResponse
     } catch (err: any) {
       if (err.response?.status === 404) {
-        // You can return an empty data structure instead of rejecting
         return {
           total: 0,
           page: 1,
@@ -63,13 +63,10 @@ export const fetchStakeList = createAsyncThunk(
           items: [],
         } as StakeListResponse
       }
-
-      // For other errors, reject with error message
       return rejectWithValue(err.response?.data || 'Error fetching stake list')
     }
   }
 )
-
 
 const stakeListSlice = createSlice({
   name: 'stakeList',
@@ -81,18 +78,15 @@ const stakeListSlice = createSlice({
         state.loading = true
         state.error = null
       })
-      .addCase(
-        fetchStakeList.fulfilled,
-        (state, action: PayloadAction<StakeListResponse>) => {
-          state.loading = false
-          state.data = action.payload
-        },
-      )
+      .addCase(fetchStakeList.fulfilled, (state, action: PayloadAction<StakeListResponse>) => {
+        state.loading = false
+        state.data = action.payload
+      })
       .addCase(fetchStakeList.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string
       })
-  },
+  }
 })
 
 export default stakeListSlice.reducer

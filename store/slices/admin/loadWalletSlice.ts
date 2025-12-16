@@ -4,7 +4,7 @@ import qs from 'qs'
 
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL
 
-
+// Types
 interface LoadWalletParams {
   user_id: string
   wallet_kind: string
@@ -12,32 +12,6 @@ interface LoadWalletParams {
   comment: string
   amount: number
   token: string
-}
-
-export const loadWallet = async ({
-  user_id,
-  wallet_kind,
-  transaction_type,
-  comment,
-  amount,
-  token,
-}: LoadWalletParams) => {
-  const data = qs.stringify({
-    user_id,
-    wallet_kind,
-    transaction_type,
-    comment,
-    amount,
-  })
-
-  const response = await axios.post(`${baseURL}wallet/load`, data, {
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      Authorization: `Bearer ${token}`,
-    },
-  })
-
-  return response.data
 }
 
 interface WalletState {
@@ -53,7 +27,7 @@ const initialState: WalletState = {
 }
 
 export const loadWalletThunk = createAsyncThunk(
-  'wallet/load',
+  'wallet/loadWallet',
   async (
     {
       user_id,
@@ -62,31 +36,39 @@ export const loadWalletThunk = createAsyncThunk(
       comment,
       amount,
       token,
-    }: {
-      user_id: string
-      wallet_kind: string
-      transaction_type: 'credit' | 'debit'
-      comment: string
-      amount: number
-      token: string
-    },
+    }: LoadWalletParams,
     { rejectWithValue },
   ) => {
     try {
-      return await loadWallet({
+      const data = qs.stringify({
         user_id,
         wallet_kind,
         transaction_type,
         comment,
         amount,
-        token,
       })
+
+      const response = await axios.post(
+        `${baseURL}wallet/load_wallet`, // ✅ updated endpoint
+        data,
+        {
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      )
+
+      return response.data
     } catch (err: any) {
-      return rejectWithValue(err.response?.data?.message || 'Wallet load failed')
+      return rejectWithValue(
+        err.response?.data?.message || 'Wallet load failed',
+      )
     }
   },
 )
 
+// Slice
 const loadWalletSlice = createSlice({
   name: 'loadWallet',
   initialState,

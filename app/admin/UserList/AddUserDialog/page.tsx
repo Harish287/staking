@@ -36,6 +36,11 @@ export default function AddUserDialog() {
       return
     }
 
+    if (!form.dob) {
+      toast.error('Please enter a valid Date of Birth')
+      return
+    }
+
     try {
       const result = await dispatch(generateReferralLink()).unwrap()
 
@@ -63,9 +68,15 @@ export default function AddUserDialog() {
         user_type: 'regular',
       })
     } catch (err: any) {
-      toast.error(err?.detail || 'Failed to add user')
+      if (Array.isArray(err?.detail)) {
+        const errorMessages = err.detail.map((e: any) => e.msg).join(', ')
+        toast.error(errorMessages)
+      } else {
+        toast.error(err?.detail || 'Failed to add user')
+      }
     }
   }
+
 
   return (
     <Dialog>

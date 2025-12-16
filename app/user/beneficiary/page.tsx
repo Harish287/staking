@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import {
   addBeneficiary,
@@ -26,20 +26,20 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { 
-  Plus, 
-  Edit, 
-  Wallet, 
-  Mail, 
-  Phone, 
-  User, 
+import {
+  Plus,
+  Edit,
+  Wallet,
+  Mail,
+  Phone,
+  User,
   CreditCard,
   Check,
   Clock,
   X,
   ChevronLeft,
   ChevronRight,
-  Copy
+  Copy,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -86,19 +86,22 @@ export default function AddBeneficiaryForm() {
   const [editingBeneficiaryId, setEditingBeneficiaryId] = useState<string | null>(null)
   const [openDialog, setOpenDialog] = useState(false)
 
+  const skipNextFetch = useRef(false)
+
   useEffect(() => {
-    dispatch(
-      fetchBeneficiaries({ page: currentPage, review_status: reviewStatus }),
-    )
+    if (skipNextFetch.current) {
+      skipNextFetch.current = false
+      return
+    }
+    dispatch(fetchBeneficiaries({ page: currentPage, review_status: reviewStatus }))
   }, [dispatch, currentPage, reviewStatus])
 
   useEffect(() => {
     if (success) {
       toast.success('Beneficiary added successfully!')
       resetForm()
-      dispatch(
-        fetchBeneficiaries({ page: currentPage, review_status: reviewStatus }),
-      )
+      skipNextFetch.current = true
+      dispatch(fetchBeneficiaries({ page: currentPage, review_status: reviewStatus }))
       setTimeout(() => dispatch(resetBeneficiaryState()), 2000)
     }
   }, [success])
@@ -107,20 +110,15 @@ export default function AddBeneficiaryForm() {
     if (updateSuccess) {
       toast.success('Beneficiary updated successfully!')
       resetForm()
-      dispatch(
-        fetchBeneficiaries({ page: currentPage, review_status: reviewStatus }),
-      )
+      skipNextFetch.current = true
+      dispatch(fetchBeneficiaries({ page: currentPage, review_status: reviewStatus }))
       setTimeout(() => dispatch(resetUpdateState()), 2000)
     }
   }, [updateSuccess])
 
   useEffect(() => {
-    if (addError) {
-      toast.error(renderError(addError))
-    }
-    if (updateError) {
-      toast.error(renderError(updateError))
-    }
+    if (addError) toast.error(renderError(addError))
+    if (updateError) toast.error(renderError(updateError))
   }, [addError, updateError])
 
   const resetForm = () => {
@@ -149,13 +147,15 @@ export default function AddBeneficiaryForm() {
       limit: formData.limit === '' ? null : Number(formData.limit),
     }
 
+    skipNextFetch.current = true
+
     if (editMode && editingBeneficiaryId) {
       dispatch(
         updateBeneficiary({
           ...payload,
           beneficiary_id: editingBeneficiaryId!,
           user_id: editingUserId!,
-        }),
+        })
       )
     } else {
       dispatch(addBeneficiary(payload))
@@ -176,19 +176,27 @@ export default function AddBeneficiaryForm() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'approved': return <Check className="w-4 h-4" />
-      case 'pending': return <Clock className="w-4 h-4" />
-      case 'rejected': return <X className="w-4 h-4" />
-      default: return <Clock className="w-4 h-4" />
+      case 'approved':
+        return <Check className="w-4 h-4" />
+      case 'pending':
+        return <Clock className="w-4 h-4" />
+      case 'rejected':
+        return <X className="w-4 h-4" />
+      default:
+        return <Clock className="w-4 h-4" />
     }
   }
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'approved': return 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-      case 'pending': return 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-      case 'rejected': return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
-      default: return 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+      case 'approved':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+      case 'pending':
+        return 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+      case 'rejected':
+        return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
+      default:
+        return 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
     }
   }
 
@@ -201,22 +209,6 @@ export default function AddBeneficiaryForm() {
     if (!address) return '—'
     if (address.length <= length) return address
     return `${address.slice(0, length)}...`
-  }
-
-  if (listLoading || addLoading || updateLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
-        <div className="text-center">
-          <div className="relative">
-            <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mx-auto mb-4"></div>
-            <div className="absolute inset-0 rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-600 animate-spin mx-auto" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }}></div>
-          </div>
-          <p className="text-gray-600 text-lg font-medium">
-            {addLoading ? 'Adding beneficiary...' : updateLoading ? 'Updating beneficiary...' : 'Loading beneficiaries...'}
-          </p>
-        </div>
-      </div>
-    )
   }
 
   return (
@@ -241,8 +233,11 @@ export default function AddBeneficiaryForm() {
           <Card className="shadow-2xl border-0 bg-white/90 backdrop-blur-sm overflow-hidden">
             <CardHeader className="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
               <div className="flex justify-between items-center">
-                <CardTitle className="text-2xl font-bold">Beneficiary List</CardTitle>
-                
+                <CardTitle className="text-2xl font-bold">
+                  Beneficiary List
+                </CardTitle>
+
+                {/* Add / Edit Dialog */}
                 <Dialog open={openDialog} onOpenChange={setOpenDialog}>
                   <DialogTrigger asChild>
                     <Button
@@ -250,13 +245,7 @@ export default function AddBeneficiaryForm() {
                       className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm transition-all duration-300 hover:scale-105"
                       onClick={() => {
                         setEditMode(false)
-                        setFormData({
-                          nick_name: '',
-                          wallet_address: '',
-                          mobile: '',
-                          email: '',
-                          limit: '',
-                        })
+                        resetForm()
                         setOpenDialog(true)
                       }}
                     >
@@ -279,86 +268,30 @@ export default function AddBeneficiaryForm() {
 
                     <form onSubmit={handleSubmit} className="space-y-6">
                       <div className="space-y-4">
-                        <div>
-                          <Label htmlFor="nick_name" className="text-sm font-medium text-gray-700">
-                            <User className="w-4 h-4 inline mr-2" />
-                            Nick Name
-                          </Label>
-                          <Input
-                            id="nick_name"
-                            name="nick_name"
-                            placeholder="Enter nick name"
-                            value={formData.nick_name}
-                            onChange={handleChange}
-                            className="mt-1 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <Label htmlFor="wallet_address" className="text-sm font-medium text-gray-700">
-                            <Wallet className="w-4 h-4 inline mr-2" />
-                            Wallet Address
-                          </Label>
-                          <Input
-                            id="wallet_address"
-                            name="wallet_address"
-                            placeholder="0x..."
-                            value={formData.wallet_address}
-                            onChange={handleChange}
-                            className="mt-1 font-mono text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <Label htmlFor="email" className="text-sm font-medium text-gray-700">
-                            <Mail className="w-4 h-4 inline mr-2" />
-                            Email
-                          </Label>
-                          <Input
-                            id="email"
-                            name="email"
-                            type="email"
-                            placeholder="Enter email address"
-                            value={formData.email}
-                            onChange={handleChange}
-                            className="mt-1 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <Label htmlFor="mobile" className="text-sm font-medium text-gray-700">
-                            <Phone className="w-4 h-4 inline mr-2" />
-                            Mobile
-                          </Label>
-                          <Input
-                            id="mobile"
-                            name="mobile"
-                            placeholder="Enter mobile number"
-                            value={formData.mobile}
-                            onChange={handleChange}
-                            className="mt-1 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            required
-                          />
-                        </div>
-
-                        <div>
-                          <Label htmlFor="limit" className="text-sm font-medium text-gray-700">
-                            <CreditCard className="w-4 h-4 inline mr-2" />
-                            Limit (Optional)
-                          </Label>
-                          <Input
-                            id="limit"
-                            name="limit"
-                            type="number"
-                            placeholder="Enter transaction limit"
-                            value={formData.limit}
-                            onChange={handleChange}
-                            className="mt-1 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                          />
-                        </div>
+                        {[
+                          { id: 'nick_name', label: 'Nick Name', icon: <User className="w-4 h-4 inline mr-2" />, type: 'text' },
+                          { id: 'wallet_address', label: 'Wallet Address', icon: <Wallet className="w-4 h-4 inline mr-2" />, type: 'text' },
+                          { id: 'email', label: 'Email', icon: <Mail className="w-4 h-4 inline mr-2" />, type: 'email' },
+                          { id: 'mobile', label: 'Mobile', icon: <Phone className="w-4 h-4 inline mr-2" />, type: 'text' },
+                          { id: 'limit', label: 'Limit (Optional)', icon: <CreditCard className="w-4 h-4 inline mr-2" />, type: 'number' },
+                        ].map(({ id, label, icon, type }) => (
+                          <div key={id}>
+                            <Label htmlFor={id} className="text-sm font-medium text-gray-700">
+                              {icon}
+                              {label}
+                            </Label>
+                            <Input
+                              id={id}
+                              name={id}
+                              type={type}
+                              placeholder={`Enter ${label.toLowerCase()}`}
+                              value={(formData as any)[id]}
+                              onChange={handleChange}
+                              className="mt-1 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                              required={id !== 'limit'}
+                            />
+                          </div>
+                        ))}
                       </div>
 
                       <div className="flex justify-end space-x-3 pt-4">
@@ -366,16 +299,13 @@ export default function AddBeneficiaryForm() {
                           <Button
                             variant="outline"
                             type="button"
-                            onClick={() => {
-                              setEditMode(false)
-                              setEditingBeneficiaryId(null)
-                            }}
+                            onClick={() => resetForm()}
                           >
                             Cancel
                           </Button>
                         </DialogClose>
-                        <Button 
-                          type="submit" 
+                        <Button
+                          type="submit"
                           disabled={addLoading || updateLoading}
                           className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
                         >
@@ -394,6 +324,7 @@ export default function AddBeneficiaryForm() {
               </div>
             </CardHeader>
 
+            {/* Only Table Reloads */}
             <CardContent className="p-0">
               {/* Status Tabs */}
               <div className="border-b bg-gray-50/50">
@@ -402,11 +333,10 @@ export default function AddBeneficiaryForm() {
                     <Button
                       key={status}
                       variant="ghost"
-                      className={`rounded-none px-6 py-4 text-base font-medium transition-all duration-200 ${
-                        reviewStatus === status
-                          ? 'border-b-3 border-blue-600 bg-blue-50 text-blue-700 font-semibold'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                      }`}
+                      className={`rounded-none px-6 py-4 text-base font-medium transition-all duration-200 ${reviewStatus === status
+                        ? 'border-b-3 border-blue-600 bg-blue-50 text-blue-700 font-semibold'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                        }`}
                       onClick={() => {
                         setReviewStatus(status)
                         setCurrentPage(1)
@@ -418,24 +348,28 @@ export default function AddBeneficiaryForm() {
                 </div>
               </div>
 
-              {/* Content */}
-              <div className="p-6">
-                {!listLoading && filteredItems.length === 0 ? (
+              {/* ✅ Table Section (reloads only) */}
+              <div className="p-6 transition-opacity duration-200" style={{ opacity: listLoading ? 0.5 : 1 }}>
+                {listLoading ? (
+                  <div className="flex justify-center items-center py-16 text-gray-600">
+                    Loading beneficiaries...
+                  </div>
+                ) : filteredItems.length === 0 ? (
                   <div className="text-center py-16">
                     <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-blue-100 to-purple-100 rounded-full flex items-center justify-center">
                       <User className="w-12 h-12 text-blue-600" />
                     </div>
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">No beneficiaries found</h3>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                      No beneficiaries found
+                    </h3>
                     <p className="text-gray-500 text-base">
-                      {reviewStatus === 'any' 
+                      {reviewStatus === 'any'
                         ? 'Start by adding your first beneficiary'
-                        : `No ${reviewStatus} beneficiaries at the moment`
-                      }
+                        : `No ${reviewStatus} beneficiaries at the moment`}
                     </p>
                   </div>
                 ) : (
                   <>
-                    {/* Table */}
                     <div className="overflow-hidden rounded-lg border border-gray-200">
                       <table className="w-full">
                         <thead>
@@ -449,90 +383,88 @@ export default function AddBeneficiaryForm() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200">
-                          {filteredItems.length > 0 ? (
-                            filteredItems.map((b, index) => (
-                              <tr
-                                key={b.beneficiary_id}
-                                className={`transition-colors hover:bg-blue-50/50 ${
-                                  index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'
+                          {filteredItems.map((b, index) => (
+                            <tr
+                              key={b.beneficiary_id}
+                              className={`transition-colors hover:bg-blue-50/50 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'
                                 }`}
-                              >
-                                <td className="px-6 py-4">
-                                  <div className="flex items-center space-x-3">
-                                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                                      <User className="w-5 h-5 text-white" />
-                                    </div>
-                                    <div>
-                                      <div className="font-medium text-gray-900">{b.nick_name || '—'}</div>
-                                      <div className="text-sm text-gray-500">{b.email || '—'}</div>
-                                    </div>
+                            >
+                              <td className="px-6 py-4">
+                                <div className="flex items-center space-x-3">
+                                  <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                                    <User className="w-5 h-5 text-white" />
                                   </div>
-                                </td>
-                                <td className="px-6 py-4">
-                                  <div className="flex items-center space-x-2">
-                                    <code className="text-sm bg-gray-100 px-2 py-1 rounded font-mono">
-                                      {truncateAddress(b.wallet_address)}
-                                    </code>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => copyToClipboard(b.wallet_address)}
-                                      className="h-6 w-6 p-0 hover:bg-gray-200"
-                                    >
-                                      <Copy className="w-3 h-3" />
-                                    </Button>
+                                  <div>
+                                    <div className="font-medium text-gray-900">{b.nick_name || '—'}</div>
+                                    <div className="text-sm text-gray-500">{b.email || '—'}</div>
                                   </div>
-                                </td>
-                                <td className="px-6 py-4">
+                                </div>
+                              </td>
+                              <td className="px-6 py-4">
+                                <div className="flex items-center space-x-2">
+                                  <code className="text-sm bg-gray-100 px-2 py-1 rounded font-mono">
+                                    {truncateAddress(b.wallet_address)}
+                                  </code>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => copyToClipboard(b.wallet_address)}
+                                    className="h-6 w-6 p-0 hover:bg-gray-200"
+                                  >
+                                    <Copy className="w-3 h-3" />
+                                  </Button>
+                                </div>
+                              </td>
+                              <td className="px-6 py-4">
+                                <div className="flex items-center space-x-2">
                                   <code className="text-sm bg-gray-100 px-2 py-1 rounded font-mono">
                                     {truncateAddress(b.beneficiary_id, 15)}
                                   </code>
-                                </td>
-                                <td className="px-6 py-4 text-sm text-gray-900">{b.mobile || '—'}</td>
-                                <td className="px-6 py-4">
-                                  <Badge 
-                                    variant="outline" 
-                                    className={`${getStatusColor(b.status)} capitalize font-medium`}
-                                  >
-                                    {getStatusIcon(b.status)}
-                                    <span className="ml-1">{b.status || '—'}</span>
-                                  </Badge>
-                                </td>
-                                <td className="px-6 py-4">
                                   <Button
+                                    variant="ghost"
                                     size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                      setEditMode(true)
-                                      setEditingBeneficiaryId(b.beneficiary_id)
-                                      setEditingUserId(b.user_id)
-                                      setFormData({
-                                        nick_name: b.nick_name || '',
-                                        wallet_address: b.wallet_address || '',
-                                        mobile: b.mobile || '',
-                                        email: b.email || '',
-                                        limit: b.limit?.toString() || '',
-                                      })
-                                      setOpenDialog(true)
-                                    }}
-                                    className="hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 transition-colors"
+                                    onClick={() => copyToClipboard(b.beneficiary_id)}
+                                    className="h-6 w-6 p-0 hover:bg-gray-200"
                                   >
-                                    <Edit className="w-4 h-4 mr-1" />
-                                    Edit
+                                    <Copy className="w-3 h-3" />
                                   </Button>
-                                </td>
-                              </tr>
-                            ))
-                          ) : (
-                            <tr>
-                              <td
-                                colSpan={6}
-                                className="px-6 py-8 text-center text-gray-500"
-                              >
-                                No beneficiaries found.
+                                </div>
+                              </td>
+                              <td className="px-6 py-4 text-sm text-gray-900">{b.mobile || '—'}</td>
+                              <td className="px-6 py-4">
+                                <Badge
+                                  variant="outline"
+                                  className={`${getStatusColor(b.status)} capitalize font-medium`}
+                                >
+                                  {getStatusIcon(b.status)}
+                                  <span className="ml-1">{b.status || '—'}</span>
+                                </Badge>
+                              </td>
+                              <td className="px-6 py-4">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setEditMode(true)
+                                    setEditingBeneficiaryId(b.beneficiary_id)
+                                    setEditingUserId(b.user_id)
+                                    setFormData({
+                                      nick_name: b.nick_name || '',
+                                      wallet_address: b.wallet_address || '',
+                                      mobile: b.mobile || '',
+                                      email: b.email || '',
+                                      limit: b.limit?.toString() || '',
+                                    })
+                                    setOpenDialog(true)
+                                  }}
+                                  className="hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 transition-colors"
+                                >
+                                  <Edit className="w-4 h-4 mr-1" />
+                                  Edit
+                                </Button>
                               </td>
                             </tr>
-                          )}
+                          ))}
                         </tbody>
                       </table>
                     </div>
@@ -548,13 +480,13 @@ export default function AddBeneficiaryForm() {
                         <ChevronLeft className="w-4 h-4" />
                         <span>Previous</span>
                       </Button>
-                      
+
                       <div className="flex items-center space-x-2">
                         <span className="text-sm text-gray-700 bg-gray-100 px-3 py-1 rounded-full font-medium">
                           Page {page} of {total_pages}
                         </span>
                       </div>
-                      
+
                       <Button
                         variant="outline"
                         disabled={currentPage === total_pages}

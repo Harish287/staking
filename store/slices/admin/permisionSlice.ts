@@ -15,6 +15,8 @@ export type PermissionType =
   | 'credit'
   | 'suspend'
   | 'adhoc_income'
+  | 'adhoc_transfer'
+  
 
 interface PermissionState {
   loading: boolean

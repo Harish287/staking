@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import {
   decideWithdrawRequest,
@@ -30,28 +30,44 @@ export default function WithdrawAction({
 }: Props) {
   const dispatch = useAppDispatch()
   const { loading, error } = useAppSelector((state) => state.withdrawAction)
+
   const [comment, setComment] = useState('Approved by admin')
   const [notifyUser, setNotifyUser] = useState(true)
+  const [actionLoading, setActionLoading] = useState<'approve' | 'reject' | null>(null)
 
   const handleAction = async (action: 'approve' | 'reject') => {
+    setActionLoading(action)
+
     const result = await dispatch(
       decideWithdrawRequest({
         withdraw_request_id,
         user_id,
         action,
-        comment,
+        comment: comment.trim(),
         notify_user: notifyUser,
       })
     )
 
+    setActionLoading(null)
+
     if (decideWithdrawRequest.fulfilled.match(result)) {
-      toast.success(`Withdrawal ${action}d successfully`)
+      // ✅ Extract dynamic detail message if available
+      const detail =
+        (result.payload as any)?.detail ||
+        `Withdrawal ${action}d successfully`
+
+      toast.success(detail)
+
       if (onClose) onClose()
     } else {
-      toast.error(result.payload as string)
+      const errorMsg =
+        (result.payload as string) ||
+        'Failed to process withdrawal request. Please try again.'
+      toast.error(errorMsg)
     }
 
-    dispatch(resetWithdrawAction())
+    // Reset after toast
+    setTimeout(() => dispatch(resetWithdrawAction()), 300)
   }
 
   return (
@@ -64,6 +80,7 @@ export default function WithdrawAction({
         value={comment}
         onChange={(e) => setComment(e.target.value)}
       />
+
       <FormControlLabel
         control={
           <Checkbox
@@ -79,17 +96,28 @@ export default function WithdrawAction({
           variant="contained"
           color="success"
           onClick={() => handleAction('approve')}
-          disabled={loading}
+          disabled={loading || actionLoading !== null}
+          startIcon={
+            actionLoading === 'approve' ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : undefined
+          }
         >
-          {loading ? <CircularProgress size={20} /> : 'Approve'}
+          {actionLoading === 'approve' ? 'Approving...' : 'Approve'}
         </Button>
+
         <Button
           variant="contained"
           color="error"
           onClick={() => handleAction('reject')}
-          disabled={loading}
+          disabled={loading || actionLoading !== null}
+          startIcon={
+            actionLoading === 'reject' ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : undefined
+          }
         >
-          {loading ? <CircularProgress size={20} /> : 'Reject'}
+          {actionLoading === 'reject' ? 'Rejecting...' : 'Reject'}
         </Button>
       </Box>
 

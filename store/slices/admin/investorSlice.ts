@@ -3,8 +3,8 @@ import axios from 'axios'
 
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL
 
-
 export interface Investor {
+  invested: number
   mobile: string
   last_name: string
   first_name: string
@@ -12,7 +12,7 @@ export interface Investor {
   name: string
   referred_by: string
   email: string
-  investment: number
+  // investment: number
   team_business: number
   email_verified: boolean
   kyc_verified: boolean
@@ -26,46 +26,116 @@ export interface Investor {
 }
 
 export interface InvestorDetails {
-  email_verified: boolean
-  kyc_verified: boolean
   user_id: string
-  team_business: string
-  invested: string
-  fiat: string
-  user_name: string
+  user_role: string
   full_name: string
+  user_name: string
   email: string
   mobile: string
   wallet: string
   dob: string
+
   nominee: {
-    relationship: string
-    name: string
-    pan: string
+    name: string | null
+    pan: string | null
+    relationship: string | null
   }
+
   nationality: string
+
   bank: {
-    account_no: string
-    account_type: string
-    bank_name: string
-    ifsc_code: string
+    bank_name: string | null
+    account_type: string | null
+    account_no: string | null
+    ifsc_code: string | null
   }
+
   joining_date: string
   sponsor: string
+  sponsor_user_name?: string | null
   total_members: number
-  team_tree: Record<string, any>
+
+  // Status flags
   withdraw: boolean
   withdraw_staking: boolean
   adhoc_income: boolean
+  adhoc_transfer: boolean
   suspend: boolean
   transfer: boolean
-  level_income_value: boolean
+  level_income: boolean
   credit: boolean
-  roi?: number
-  roi_spent?: number
-  total_earnings?: number
-  balance?: number
-  stake_wallet?: number
+
+  // Numeric info
+  invested: number
+  team_business: number
+
+  // Wallet balances
+  fixed_ros_wallet: number
+  kiat_wallet: number
+  fiat_wallet: number
+  restake_wallet: number
+  income_wallet: number
+  super_wallet: number
+  total_ros: number
+  total_fixed_ros: number
+  total_earnings: number
+  ros_spent: number
+  fixed_ros_spent: number
+  ros_wallet: number
+  adhoc_wallet: number
+  vpay_voucher: number
+  ecommerce_voucher: number
+  total_level_income: number
+  total_withdraw: number
+
+  // Verification
+  email_verified: boolean
+  kyc_verified: boolean
+
+  // Club info
+  user_club: string
+
+  // Level info
+  level_info: {
+    total_levels: number
+    levels: {
+      level: number
+      total_users: number
+      total_staking: number
+    }[]
+  }
+
+  // Club counts
+  club_counts: {
+    Basic: number
+    Bronze: number
+    Silver: number
+    Gold: number
+    Platinum: number
+    Diamond: number
+    'Double Diamond': number
+    'Triple Diamond': number
+    'Kait King': number
+  }
+
+  // Income eligibility
+  income_eligibility: {
+    user_max_income_limit: number
+    total_income: number
+    available_space: number
+  }
+
+  // Team structure
+  team_tree: {
+    id: string
+    name: string
+    user_name: string | null
+    email: string
+    club: string
+    level: number
+    total_staking: number
+    team_staking: number
+  }[]
 }
 
 interface InvestorListResponse {
@@ -81,7 +151,9 @@ export interface DownloadInvestorParams {
   page_size?: number
   search?: string
   token: string
+  all?: boolean
 }
+
 
 // --- State ---
 
@@ -144,7 +216,7 @@ export const fetchInvestorList = createAsyncThunk<
     }
   } catch (err: any) {
     return thunkAPI.rejectWithValue(
-      err.response?.data?.message || 'Failed to fetch investor list',
+      err.response?.data?.detail,
     )
   }
 })
@@ -175,8 +247,8 @@ export const fetchInvestorDetails = createAsyncThunk<
   } catch (error: any) {
     return thunkAPI.rejectWithValue(
       error.response?.data?.message ||
-        error.message ||
-        'Failed to fetch investor details',
+      error.message ||
+      'Failed to fetch investor details',
     )
   }
 })
@@ -187,17 +259,22 @@ export const downloadInvestorList = createAsyncThunk<
   { rejectValue: string }
 >('investor/download', async (params, { rejectWithValue }) => {
   try {
-    const { token, ...query } = params
+    const { token, all, ...query } = params
     const searchParams = new URLSearchParams()
 
-    Object.entries(query).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        searchParams.append(key, value.toString())
-      }
-    })
+    // If 'all' flag is true → fetch all records (ignore pagination)
+    if (all) {
+      searchParams.append('all', 'true')
+    } else {
+      Object.entries(query).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          searchParams.append(key, value.toString())
+        }
+      })
+    }
 
     const response = await axios.get(
-      `${baseURL}user/investor_list/download?${searchParams}`,
+      `${baseURL}user/investor_list/download?${searchParams.toString()}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,

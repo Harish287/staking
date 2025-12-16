@@ -1,342 +1,3 @@
-// 'use client'
-
-// import React, { useEffect, useState } from 'react'
-// import { useAppDispatch, useAppSelector } from '@/store/hooks'
-// import {
-//   initiateIncomeTransfer,
-//   resetTransferState,
-// } from '@/store/slices/user/incomeTransferSlice'
-// import {
-//   transferWalletOtp,
-//   resetOtpState,
-// } from '@/store/slices/user/TransferWalletOtpSlice'
-// import { fetchEligibleUsers } from '@/store/slices/user/eligibleUserTransferSlice'
-// import { fetchTransferPinStatus } from '@/store/slices/user/transferPinStatusSlice'
-
-// import {
-//   Dialog,
-//   DialogTitle,
-//   DialogContent,
-//   DialogActions,
-//   Button,
-//   TextField,
-//   Autocomplete,
-// } from '@mui/material'
-
-// import Image from 'next/image'
-// import { ArrowRightLeft } from 'lucide-react'
-// import { unwrapResult } from '@reduxjs/toolkit'
-// import { useRouter } from 'next/navigation'
-// import toast from 'react-hot-toast'
-// import Logo from '../../../../assets/logo2x.png'
-// import FiatWalletImg from '../../../../assets/fiatwallet.jpg'
-
-// const IncomeTransferForm = () => {
-//   const dispatch = useAppDispatch()
-//   const router = useRouter()
-
-//   const {
-//     loading: transferLoading,
-//     success: transferSuccess,
-//     error: transferError,
-//     message: transferMessage,
-//   } = useAppSelector((state) => state.incometransfer)
-
-//   const {
-//     loading: otpLoading,
-//     success: otpSuccess,
-//     error: otpError,
-//   } = useAppSelector((state) => state.TranferwalletOpt)
-
-//   const { users: eligibleUsers } = useAppSelector(
-//     (state) => state.eligibleUsersTransfer,
-//   )
-
-//   const walletBalance =
-//     useAppSelector((state) => state.auth.user?.income_wallet) || 0
-
-//   const [openDialog, setOpenDialog] = useState(false)
-//   const [selectedUser, setSelectedUser] = useState<any>(null)
-
-//   const [form, setForm] = useState({
-//     receiver_user_id: '',
-//     receiver_user_email: '',
-//     amount: '',
-//     otp: '',
-//     transaction_pin: '',
-//   })
-
-//   const token =
-//     typeof window !== 'undefined' ? localStorage.getItem('token') || '' : ''
-
-//   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-//     setForm({ ...form, [e.target.name]: e.target.value })
-//   }
-
-//   const handleStartTransfer = async () => {
-//     if (!form.receiver_user_id || !form.amount) {
-//       toast.error('Please fill out recipient and amount')
-//       return
-//     }
-
-//     const amountNumber = parseFloat(form.amount)
-//     if (isNaN(amountNumber) || amountNumber <= 500) {
-//       toast.error('Amount should be greater than 500')
-//       return
-//     }
-
-//     if (!token) {
-//       toast.error('Authentication token missing')
-//       return
-//     }
-
-//     try {
-//       const actionResult = await dispatch(fetchTransferPinStatus(token))
-//       const pinStatus = unwrapResult(actionResult)
-
-//       if (!pinStatus) {
-//         toast.error('Set your transaction password before transferring.')
-//         router.push('/user/profile?tab=TRANS.PWD')
-//         return
-//       }
-
-//       await dispatch(transferWalletOtp())
-//       setOpenDialog(true)
-//     } catch {
-//       toast.error('Error checking transfer pin status.')
-//     }
-//   }
-
-//   const handleSubmit = (e: React.FormEvent | React.MouseEvent) => {
-//     e.preventDefault()
-
-//     if (!token) {
-//       toast.error('Auth token missing')
-//       return
-//     }
-
-//     dispatch(
-//       initiateIncomeTransfer({
-//         ...form,
-//         amount: parseFloat(form.amount),
-//         token,
-//       }),
-//     )
-//     setOpenDialog(false)
-//   }
-
-//   useEffect(() => {
-//     if (token) {
-//       dispatch(fetchEligibleUsers(token))
-//     }
-//   }, [token, dispatch])
-
-//   useEffect(() => {
-//     if (transferSuccess) {
-//       toast.success(transferMessage || 'Transfer completed successfully')
-//       dispatch(resetTransferState())
-//       setForm({
-//         receiver_user_id: '',
-//         receiver_user_email: '',
-//         amount: '',
-//         otp: '',
-//         transaction_pin: '',
-//       })
-//       setSelectedUser(null)
-//     }
-
-//     if (transferError) {
-//       const errorMessage =
-//         typeof transferError === 'string'
-//           ? transferError
-//           : transferError?.detail || 'An error occurred during transfer.'
-
-//       toast.error(errorMessage)
-//       dispatch(resetTransferState())
-//     }
-//   }, [transferSuccess, transferError, transferMessage, dispatch])
-
-//   useEffect(() => {
-//     if (otpSuccess) {
-//       toast.success('OTP sent successfully')
-//       dispatch(resetOtpState())
-//     }
-//     if (otpError) {
-//       toast.error(otpError)
-//       dispatch(resetOtpState())
-//     }
-//   }, [otpSuccess, otpError, dispatch])
-
-//   if (otpLoading || transferLoading) {
-//     return (
-//       <div className="flex items-center justify-center min-h-screen">
-//         <div className="animate-spin rounded-full h-12 w-12 border-4 border-t-pink-700 border-b-gray-800 border-l-transparent border-r-transparent"></div>
-//       </div>
-//     )
-//   }
-
-//   return (
-//     <div className="pt-5 bg-[#F3EAD8] hover:bg-blue-50 pb-10 transition-colors duration-2000 mx-auto px-4 sm:px-6 lg:px-8">
-//       <div className="container m-auto">
-//         <h1 className="flex items-center text-2xl font-bold mb-6 mt-5">
-//           <ArrowRightLeft className="mr-2" /> Transfer Income Wallet
-//         </h1>
-//         <div className="bg-white rounded-lg shadow-lg p-4">
-//           <h2 className="text-lg p-2 rounded-[10px] flex  w-fit font-semibold mb-2  bg-gradient-to-r from-blue-500 to-purple-700 text-white">
-//             Income Wallet Balance:
-//             <div className=" flex items-center ml-0.5">
-//               <Image
-//                 src={Logo}
-//                 alt="Logo"
-//                 priority
-//                 width={15}
-//                 height={15}
-//                 className=" mr-0.5"
-//               />
-//               <span>{walletBalance}</span>
-//             </div>
-//           </h2>
-//           <div className="flex flex-col md:flex-row gap-6">
-//             {/* Wallet Summary */}
-//             <div className="md:w-1/3">
-//               <Image
-//                 src={FiatWalletImg}
-//                 alt="Fiat Wallet"
-//                 className="rounded-md h-[300px] w-full object-fill"
-//               />
-//             </div>
-
-//             {/* Transfer Form */}
-//             <form onSubmit={handleSubmit} className="w-full md:w-1/3">
-//               <h2 className="text-xl flex items-center gap-2 font-semibold mb-4">
-//                 <Image
-//                   src={Logo}
-//                   alt="Logo"
-//                   className="h-[25px] w-[25px] object-fill rounded-md"
-//                 />{' '}
-//                 Transfer Income Wallet
-//               </h2>
-
-//               <Autocomplete
-//                 value={selectedUser}
-//                 onChange={(event, value) => {
-//                   setSelectedUser(value)
-//                   setForm({
-//                     ...form,
-//                     receiver_user_id: value?.id || '',
-//                     receiver_user_email: value?.email || '',
-//                   })
-//                 }}
-//                 options={eligibleUsers}
-//                 getOptionLabel={(option) => option.email}
-//                 isOptionEqualToValue={(option, value) =>
-//                   option.id === value?.id
-//                 }
-//                 renderInput={(params) => (
-//                   <TextField
-//                     {...params}
-//                     label="Recipient Email"
-//                     required
-//                     fullWidth
-//                   />
-//                 )}
-//               />
-
-//               <TextField
-//                 label="Amount"
-//                 name="amount"
-//                 type="number"
-//                 value={form.amount}
-//                 onChange={handleChange}
-//                 fullWidth
-//                 margin="normal"
-//                 required
-//               />
-
-//               <Button
-//                 type="button"
-//                 variant="contained"
-//                 sx={{ background: 'green', mt: 2 }}
-//                 onClick={handleStartTransfer}
-//                 disabled={otpLoading}
-//                 fullWidth
-//               >
-//                 {otpLoading ? 'Sending OTP...' : 'Process Request'}
-//               </Button>
-
-//               {/* OTP Modal */}
-//               <Dialog open={openDialog} onClose={() => setOpenDialog(false)}>
-//                 <DialogTitle>Confirm Transfer</DialogTitle>
-//                 <DialogContent>
-//                   <TextField
-//                     label="OTP"
-//                     name="otp"
-//                     value={form.otp}
-//                     onChange={handleChange}
-//                     fullWidth
-//                     margin="normal"
-//                     required
-//                   />
-//                   <TextField
-//                     label="Transaction Pin"
-//                     name="transaction_pin"
-//                     type="password"
-//                     value={form.transaction_pin}
-//                     onChange={handleChange}
-//                     fullWidth
-//                     margin="normal"
-//                     required
-//                   />
-//                 </DialogContent>
-//                 <DialogActions>
-//                   <Button onClick={() => setOpenDialog(false)} color="inherit">
-//                     Cancel
-//                   </Button>
-//                   <Button
-//                     variant="contained"
-//                     color="primary"
-//                     onClick={handleSubmit}
-//                     disabled={transferLoading}
-//                   >
-//                     {transferLoading ? 'Processing...' : 'Process the Transfer'}
-//                   </Button>
-//                 </DialogActions>
-//               </Dialog>
-//             </form>
-
-//             {/* Transfer Rules */}
-//             <div className="w-full md:w-1/3 p-6 rounded-lg">
-//               <h3 className="text-xl font-semibold mb-4">
-//                 About Income Wallet Transfer
-//               </h3>
-//               <div className="space-y-4 text-sm text-gray-700">
-//                 {[
-//                   'Ensure receiver’s email is correct; we are not liable for incorrect transfers.',
-//                   'Only downline transfers are allowed — no cross-line transfers.',
-//                   '1st level recipients allowed by default.',
-//                   '2nd level allowed if you have 2 paid directs.',
-//                   '3rd level allowed if you have 3 paid directs.',
-//                   '4th level+ allowed only if you are Bronze.',
-//                   'Income Wallet can be transferred to your KAIT wallet or others’ income wallet.',
-//                   '10% deduction applies (2% admin + 8% leadership).',
-//                 ].map((rule, idx) => (
-//                   <div key={idx} className="flex items-start gap-2">
-//                     <span className="font-semibold bg-blue-300 text-white px-2 py-0.5">
-//                       {idx + 1}
-//                     </span>
-//                     <span className="text-[12px]">{rule}</span>
-//                   </div>
-//                 ))}
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   )
-// }
-
-// export default IncomeTransferForm
 'use client'
 
 import React, { useEffect, useState } from 'react'
@@ -367,37 +28,29 @@ import FiatWalletImg from '@/assets/fiatwallet.jpg'
 import { useRouter } from 'next/navigation'
 import { fetchTransferPinStatus } from '@/store/slices/user/transferPinStatusSlice'
 import { unwrapResult } from '@reduxjs/toolkit'
-import { fetchUserData } from '@/store/slices/user/userTreeDataReducer'
 import { fetchWalletBalance } from '@/store/slices/user/TransferBalanceSlice'
+import { IoCheckmarkDoneCircleSharp, IoEye, IoEyeOff } from 'react-icons/io5'
+import { MdLockOutline, MdMessage, MdVpnKey } from 'react-icons/md'
 
 const IncomeToSuperTransferForm = () => {
   const dispatch = useAppDispatch()
   const router = useRouter()
 
-  const {
-    loading: transferLoading,
-    success,
-    error,
-  } = useAppSelector((state) => state.IncomeToSuperTranfer)
-  const {
-    loading: otpLoading,
-    success: otpSuccess,
-    error: otpError,
-  } = useAppSelector((state) => state.TranferwalletOpt)
+  const { loading: transferLoading, success, error, successMessage: apiSuccessMessage } = useAppSelector(
+    (state) => state.IncomeToSuperTranfer,
+  )
+  const { loading: otpLoading, success: otpSuccess, error: otpError } =
+    useAppSelector((state) => state.TranferwalletOpt)
 
-  const userData = useAppSelector((state) => state.UserTree.data)
-
-  const {
-    balances,
-    loading,
-    error: adhocerror,
-  } = useAppSelector((state) => state.transferBalance)
-
-  useEffect(() => {
-    dispatch(fetchWalletBalance('IncomeWallet'))
-  }, [dispatch])
+  const { balances, loading: balanceLoading } = useAppSelector(
+    (state) => state.transferBalance,
+  )
 
   const [openDialog, setOpenDialog] = useState(false)
+  const [openSuccessDialog, setOpenSuccessDialog] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
+  const [showPin, setShowPin] = useState(false);
+
   const [form, setForm] = useState({
     amount: '',
     otp: '',
@@ -413,8 +66,16 @@ const IncomeToSuperTransferForm = () => {
 
   const handleRequestOtp = async () => {
     const amountNumber = parseFloat(form.amount)
-    if (isNaN(amountNumber) || amountNumber <= 500) {
-      toast.error('Amount must be greater than ₹500')
+    const availableBalance = balances?.IncomeWallet?.max_allowed_to_withdraw || 0
+
+    if (isNaN(amountNumber) || amountNumber < 250) {
+      toast.error('Amount must be greater than 250')
+      return
+    }
+
+    if (amountNumber > availableBalance) {
+      toast.error(`Insufficient Fiat Wallet balance. Max allowed to withdraw is ${availableBalance.toLocaleString()}`,
+      )
       return
     }
 
@@ -441,7 +102,7 @@ const IncomeToSuperTransferForm = () => {
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent | React.MouseEvent) => {
+  const handleSubmit = (e: React.FormEvent | React.MouseEvent) => {
     e.preventDefault()
     dispatch(
       initiateTransferIncomeToSuper({
@@ -450,6 +111,7 @@ const IncomeToSuperTransferForm = () => {
         amount: parseFloat(form.amount),
       }),
     )
+    setOpenDialog(false) // close OTP dialog
   }
 
   const handleCloseDialog = () => {
@@ -458,27 +120,35 @@ const IncomeToSuperTransferForm = () => {
   }
 
   useEffect(() => {
+    dispatch(fetchWalletBalance('IncomeWallet'))
+  }, [dispatch])
+
+  // Handle transfer success & errors
+  useEffect(() => {
     if (success) {
-      toast.success('Transfer successful')
-      dispatch(resetTransferState())
-      dispatch(resetOtpState())
-      handleCloseDialog()
-      setForm({ amount: '', otp: '', transaction_pin: '' })
+      setSuccessMessage(apiSuccessMessage || 'Transfer successful')
+      setOpenSuccessDialog(true)
     }
 
     if (error) {
-      toast.error(typeof error === 'string' ? error : 'Transfer failed')
-      dispatch(resetTransferState())
+      toast.error(error)
     }
 
     if (otpError) {
       toast.error(typeof otpError === 'string' ? otpError : 'OTP Error')
-      dispatch(resetOtpState())
     }
-  }, [success, error, otpError, dispatch])
+  }, [success, error, otpError, apiSuccessMessage])
+
+  if (otpLoading || balanceLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-t-purple-700 border-b-gray-800 border-l-transparent border-r-transparent"></div>
+      </div>
+    )
+  }
 
   return (
-    <div className="pt-5 bg-[#F3EAD8] pb-10 mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="pt-5 bg-gradient-to-r from-blue-500 to-purple-700 pb-10 mx-auto px-4 sm:px-6 lg:px-8">
       <div className="container m-auto">
         <h1 className="flex items-center text-2xl font-bold mb-6 mt-5">
           <ArrowRightLeft className="mr-2" /> Transfer Income Wallet
@@ -496,8 +166,9 @@ const IncomeToSuperTransferForm = () => {
             />
             {Number(balances?.IncomeWallet?.total ?? 0).toLocaleString()}
           </h2>
-          <span className="text-[12px] p-2 rounded-md font-semibold mb-2 w-fit  text-black flex items-center">
-            Available To Withdraw:
+
+          <span className="text-[12px] p-2 rounded-md font-semibold mb-2 w-fit text-black flex items-center">
+            Available To Transfer:
             <Image
               src={Logo}
               alt="Logo"
@@ -505,10 +176,9 @@ const IncomeToSuperTransferForm = () => {
               height={14}
               className="ml-2 mr-1"
             />
-            {Number(
-              balances?.IncomeWallet?.max_allowed_to_withdraw ?? 0,
-            ).toLocaleString()}
+            {Number(balances?.IncomeWallet?.max_allowed_to_withdraw ?? 0).toLocaleString()}
           </span>
+
           <div className="flex flex-col md:flex-row gap-6">
             <div className="md:w-1/3">
               <Image
@@ -519,7 +189,7 @@ const IncomeToSuperTransferForm = () => {
             </div>
 
             {/* Transfer Form */}
-            <form onSubmit={handleSubmit} className="w-full md:w-1/3 space-y-4">
+            <form onSubmit={handleSubmit} className="w-full md:w-1/3 space-y-4 bg-purple-100  p-6 rounded-xl">
               <h2 className="text-xl flex items-center gap-2 font-semibold mb-4">
                 <Image
                   src={Logo}
@@ -529,97 +199,336 @@ const IncomeToSuperTransferForm = () => {
                 Transfer Income Wallet
               </h2>
 
-              <div className=" mt-5">
-                <TextField
-                  style={{ marginTop: '20px' }}
-                  label="Mode of Transfer"
-                  value="Super Wallet"
-                  fullWidth
-                  disabled
-                />
-                <TextField
-                  style={{ marginTop: '20px' }}
-                  label="Amount"
-                  name="amount"
-                  type="number"
-                  value={form.amount}
-                  onChange={handleChange}
-                  fullWidth
-                  required
-                />
-              </div>
+              <TextField
+                fullWidth
+                variant="standard"
+                label="Mode of Transfer"
+                value="Super Wallet"
+                disabled
+                style={{ marginTop: '15px', marginBottom: '15px' }}
+                slotProps={{
+                  inputLabel: {
+                    sx: {
+                      color: "#5e3db5 !important",
+                      fontWeight: 600,
+                    },
+                  },
+                }}
+                sx={{
+                  "& .MuiInput-underline:before": {
+                    borderBottomColor: "#b39ddb",
+                  },
+                  "& .MuiInput-underline:after": {
+                    borderBottomColor: "#5e3db5",
+                  },
+                }}
+              />
+
+              <TextField
+                fullWidth
+                variant="standard"
+                label="Amount"
+                name="amount"
+                value={form.amount}
+                onChange={handleChange}
+                required
+                style={{ marginBottom: '15px' }}
+                slotProps={{
+                  htmlInput: {
+                    inputMode: "numeric",
+                    pattern: "[0-9]*",
+                    style: { paddingLeft: "0px" },
+                  },
+                  inputLabel: {
+                    sx: {
+                      color: "#5e3db5 !important",
+                      fontWeight: 600,
+                    },
+                  },
+                }}
+                sx={{
+                  "& .MuiInput-underline:before": {
+                    borderBottomColor: "#b39ddb",
+                  },
+                  "& .MuiInput-underline:after": {
+                    borderBottomColor: "#5e3db5",
+                  },
+                }}
+              />
+
 
               <Button
                 type="button"
                 variant="contained"
-                color="success"
+                className="bg-gradient-to-r from-blue-500 to-purple-700 w-auto "
+                style={{ marginTop: "20px" }}
                 onClick={handleRequestOtp}
                 disabled={otpLoading}
-                fullWidth
+                
               >
                 {otpLoading ? 'Sending OTP...' : 'Proceed to Transfer'}
               </Button>
 
               {/* OTP Modal */}
-              <Dialog open={openDialog} onClose={handleCloseDialog}>
-                <DialogTitle>Confirm Transfer</DialogTitle>
-                <DialogContent>
-                  <TextField
-                    label="OTP"
-                    name="otp"
-                    value={form.otp}
-                    onChange={handleChange}
-                    fullWidth
-                    margin="normal"
-                    required
-                  />
-                  <TextField
-                    label="Transaction Pin"
-                    name="transaction_pin"
-                    type="password"
-                    value={form.transaction_pin}
-                    onChange={handleChange}
-                    fullWidth
-                    margin="normal"
-                    required
-                  />
+              {/* ✅ BEAUTIFUL OTP DIALOG (same as others) */}
+              <Dialog
+                open={openDialog}
+                onClose={handleCloseDialog}
+                maxWidth="xs"
+                fullWidth
+                slotProps={{
+                  paper: {
+                    sx: {
+                      borderRadius: "28px",
+                      background: "#efe7f7",
+                      paddingTop: "10px",
+                      paddingBottom: "10px",
+                    },
+                  },
+                }}
+              >
+                {/* Header */}
+                <DialogTitle
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    fontSize: "20px",
+                    fontWeight: 600,
+                    paddingX: 4,
+                    paddingTop: 2,
+                  }}
+                >
+                  <MdLockOutline size={22} className="flex items-center" />
+                  Verify Transaction
+                </DialogTitle>
+
+                {/* Content */}
+                <DialogContent
+                  sx={{
+                    paddingX: 4,
+                    paddingTop: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 4,
+                  }}
+                >
+                  {/* OTP FIELD */}
+                  <div style={{ position: "relative" }}>
+                    <MdMessage
+                      size={22}
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        top: "50%",
+                        transform: "translateY(-10px)",
+                        color: "#5e3db5",
+                        pointerEvents: "none",
+                      }}
+                    />
+
+                    <TextField
+                      fullWidth
+                      variant="standard"
+                      label="OTP"
+                      name="otp"
+                      value={form.otp}
+                      onChange={handleChange}
+                      slotProps={{
+                        htmlInput: {
+                          maxLength: 6,
+                          inputMode: "numeric",
+                          pattern: "[0-9]*",
+                          style: { paddingLeft: "30px" },
+                        },
+                      }}
+                      InputLabelProps={{
+                        sx: {
+                          color: "#5e3db5 !important",
+                          fontWeight: 600,
+                          marginLeft: "30px",
+                        },
+                      }}
+                      sx={{
+                        "& .MuiInput-underline:before": { borderBottomColor: "#b39ddb" },
+                        "& .MuiInput-underline:after": { borderBottomColor: "#5e3db5" },
+                      }}
+                    />
+                  </div>
+
+                  {/* TRANSACTION PIN FIELD */}
+                  <div style={{ position: "relative" }}>
+                    <MdVpnKey
+                      size={22}
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        top: "50%",
+                        transform: "translateY(-10px)",
+                        color: "#5e3db5",
+                        pointerEvents: "none",
+                      }}
+                    />
+
+                    <TextField
+                      fullWidth
+                      variant="standard"
+                      label="Transaction Password"
+                      name="transaction_pin"
+                      type={showPin ? "text" : "password"}
+                      value={form.transaction_pin}
+                      onChange={handleChange}
+                      slotProps={{
+                        htmlInput: {
+                          style: { paddingLeft: "30px" },
+                        },
+                      }}
+                      InputLabelProps={{
+                        sx: {
+                          color: "#5e3db5 !important",
+                          fontWeight: 600,
+                          marginLeft: "30px",
+                        },
+                      }}
+                      sx={{
+                        "& .MuiInput-underline:before": { borderBottomColor: "#b39ddb" },
+                        "& .MuiInput-underline:after": { borderBottomColor: "#5e3db5" },
+                      }}
+                    />
+
+                    {/* Eye toggle */}
+                    <div
+                      onClick={() => setShowPin(!showPin)}
+                      style={{
+                        position: "absolute",
+                        right: 0,
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        cursor: "pointer",
+                        paddingRight: "6px",
+                        color: "#5e3db5",
+                      }}
+                    >
+                      {showPin ? <IoEye size={22} /> : <IoEyeOff size={22} />}
+                    </div>
+                  </div>
                 </DialogContent>
-                <DialogActions>
-                  <Button onClick={handleCloseDialog} color="inherit">
+
+                {/* Actions */}
+                <DialogActions
+                  sx={{
+                    paddingX: 4,
+                    paddingBottom: 2,
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <Button
+                    sx={{
+                      textTransform: "none",
+                      fontSize: "16px",
+                      color: "#333",
+                    }}
+                    onClick={handleCloseDialog}
+                  >
                     Cancel
                   </Button>
+
                   <Button
                     variant="contained"
-                    color="primary"
                     onClick={handleSubmit}
                     disabled={transferLoading}
+                    sx={{
+                      textTransform: "none",
+                      borderRadius: "14px",
+                      paddingX: "26px",
+                      paddingY: "6px",
+                      fontSize: "16px",
+                      background: "#009688",
+                    }}
                   >
-                    {transferLoading ? 'Processing...' : 'Confirm Transfer'}
+                    {transferLoading ? "Processing..." : "Proceed"}
                   </Button>
                 </DialogActions>
               </Dialog>
+
             </form>
 
+            {/* Success Dialog */}
+            <Dialog
+              open={openSuccessDialog}
+              onClose={() => {
+                setOpenSuccessDialog(false)
+                dispatch(resetTransferState())
+                dispatch(resetOtpState())
+                setForm({ amount: '', otp: '', transaction_pin: '' })
+              }}
+              maxWidth="xs"
+              fullWidth
+              slotProps={{
+                paper: {
+                  className:
+                    'rounded-2xl overflow-hidden shadow-2xl border border-gray-200 dark:border-gray-700',
+                },
+              }}
+            >
+              <div className="bg-gradient-to-r from-green-500 to-emerald-600 text-white py-4 px-6 flex flex-col items-center justify-center">
+                <div className="bg-white/20 p-2 rounded-full animate-bounce">
+                  <IoCheckmarkDoneCircleSharp className="w-8 h-8 text-white" />
+                </div>
+                <DialogTitle className="text-center font-semibold text-lg mt-2 !text-white">
+                  Income Wallet Transfer
+                </DialogTitle>
+              </div>
+
+              <DialogContent className="text-center">
+                <p className="text-gray-700 text-2xl dark:text-gray-300 leading-relaxed">
+                  {successMessage}
+                </p>
+              </DialogContent>
+
+              <DialogActions className="justify-center pb-4">
+                <Button
+                  onClick={() => {
+                    setOpenSuccessDialog(false)
+                    dispatch(resetTransferState())
+                    dispatch(resetOtpState())
+                    setForm({ amount: '', otp: '', transaction_pin: '' })
+                  }}
+                  variant="contained"
+                  className="!bg-gradient-to-r from-blue-500 to-purple-600 !text-white !rounded-full !px-6 !py-2 hover:opacity-90 transition"
+                >
+                  Close
+                </Button>
+              </DialogActions>
+            </Dialog>
+
             {/* Transfer Rules */}
-            <div className="w-full md:w-1/3 p-4 text-sm text-gray-700 space-y-2">
-              <h3 className="text-xl font-semibold mb-2">Important Info</h3>
-              <div className="space-y-2 text-[13px]">
+            <div className="w-full md:w-1/3 p-4 rounded-xl bg-white shadow-sm border border-gray-200">
+              <h3 className="text-lg font-semibold mb-4 text-purple-700 text-center relative">
+                <span className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-px bg-purple-200"></span>
+                <span className="relative bg-white px-3">Important Info</span>
+              </h3>
+
+              <div className="space-y-3 text-[12px] text-gray-700">
                 {[
                   'Income Wallet can be transferred to your Super Wallet.',
-                  'Maintain a minimum of ₹250 in your Income Wallet, above which can be transferred.',
+                  'Maintain a minimum of 250 in your Income Wallet, above which can be transferred.',
                   'OTP and transaction PIN are required.',
-                  'Deduction of 10% applies: 2% Admin Charges, 8% Adhoc Leadership Income.',
-                  'You can only transfer to your own Super Wallet.',
+                  '1% Admin Charges',
                 ].map((rule, idx) => (
-                  <div key={idx} className="flex items-start gap-2">
-                    <span className="font-semibold bg-blue-300 text-white px-2 py-0.5">
+                  <div
+                    key={idx}
+                    className="flex items-start gap-2 p-2 rounded-lg border-l-4 border-purple-500 bg-gradient-to-r from-purple-50 to-blue-50 shadow-sm hover:shadow-md transition-all"
+                  >
+                    <div className="flex-shrink-0 w-5 h-5 rounded-full bg-purple-500 text-white font-bold flex items-center justify-center text-xs">
                       {idx + 1}
-                    </span>
-                    <span>{rule}</span>
+                    </div>
+                    <p>{rule}</p>
                   </div>
                 ))}
               </div>
             </div>
+
           </div>
         </div>
       </div>

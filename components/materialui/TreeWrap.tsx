@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { fetchUserTree, UserTreeNode } from '@/store/slices/admin/usertreeSlice'
+import { fetchUserTree, resetUserTree, UserTreeNode } from '@/store/slices/admin/usertreeSlice'
 import { RootState, AppDispatch } from '@/store/store'
 import TeamTreeMUI from './TeamTreeMUI'
 
@@ -16,24 +16,22 @@ interface TeamTreeWrapperProps {
   token?: string
 }
 
-// Fix: recursive function to convert flat UserTreeNode[] to TeamMember[]
+// Build a tree structure from flat array
 const buildTree = (nodes: UserTreeNode[]): TeamMember[] => {
   if (!Array.isArray(nodes) || nodes.length === 0) return []
 
   const rootNode = nodes[0]
-  const children = nodes.slice(1).map((node) => ({
-    ...node,
-    children: [],
-  }))
+  const children: TeamMember[] =
+    nodes.length > 1
+      ? nodes.slice(1).map((node) => ({ ...node, children: [] }))
+      : []
 
-  const tree: TeamMember[] = [
+  return [
     {
       ...rootNode,
       children,
     },
   ]
-
-  return tree
 }
 
 const TeamTreeWrapper: React.FC<TeamTreeWrapperProps> = ({
@@ -56,6 +54,9 @@ const TeamTreeWrapper: React.FC<TeamTreeWrapperProps> = ({
     ''
 
   useEffect(() => {
+    // Clear previous tree before fetching new
+    dispatch(resetUserTree())
+
     if (root_user_id && filter_user_id && effectiveToken) {
       dispatch(fetchUserTree({ root_user_id, filter_user_id, token: effectiveToken }))
     }
@@ -73,7 +74,7 @@ const TeamTreeWrapper: React.FC<TeamTreeWrapperProps> = ({
           <TeamTreeMUI
             team={team}
             fetchUserChildren={async (user_id: string): Promise<TeamMember[]> => {
-              // Optional: replace with real async fetch logic
+              // Optional: implement real async fetch if needed
               return []
             }}
           />
