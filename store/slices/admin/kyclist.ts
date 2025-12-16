@@ -8,10 +8,14 @@ export interface KycApplication {
   user_id: string
   name: string
   user_name: string | null
+  email: string
   doc_type: string
   docs: Record<string, string[]>
   submitted: string | null
-  status: string
+  status: 'unsubmitted' | 'pending' | 'approved' | 'rejected'
+  comment: string
+  reviewed_by: string
+  reviewed_at: string | null
   kycVerified?: boolean
 }
 
@@ -125,11 +129,10 @@ const kycSlice = createSlice({
       .addCase(fetchKycApplications.fulfilled, (state, action) => {
         state.kycApplications = action.payload.applications
         state.totalPages = action.payload.totalPages
-        state.total = action.payload.totalUsers 
-        state.isLoading = false 
+        state.total = action.payload.totalUsers
+        state.isLoading = false
         state.error = null
       })
-
       .addCase(fetchKycApplications.rejected, (state, action) => {
         state.isLoading = false
         state.error = action.payload || 'Unexpected error occurred'

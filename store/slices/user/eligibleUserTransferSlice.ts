@@ -41,10 +41,12 @@ export const fetchEligibleUsers = createAsyncThunk<
 
     const transformed = response.data.map((user: any) => ({
       id: user.id,
-      name: user.value.name,
-      email: user.value.email,
-      user_name: user.value.email.split('@')[0],
+      name: user.name,
+      email: user.email,
+      user_name: user.email.split('@')[0],
     }))
+
+
 
     return transformed
   } catch (error: any) {

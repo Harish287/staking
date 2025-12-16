@@ -18,7 +18,7 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState('MY PROFILE')
   const [formData, setFormData] = useState({
     fullName: 'KAIT Admin',
-    email: 'superadmin@kaitworld.com',
+    email: '',
     mobile: '',
   })
 

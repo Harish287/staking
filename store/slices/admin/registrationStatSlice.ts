@@ -3,9 +3,8 @@ import axios from 'axios'
 
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL
 
-// Match the API response structure
 export interface RegistrationStat {
-  id: string // can be 'sun', '2025-06-28', etc.
+  id: string
   value: number
 }
 
@@ -22,8 +21,8 @@ const initialState: RegistrationStatState = {
 }
 
 export const fetchRegistrationStats = createAsyncThunk<
-  RegistrationStat[],  // Expected return type
-  string,              // period: "day", "week", "15days", "month"
+  RegistrationStat[],  
+  string,             
   { rejectValue: string }
 >(
   'registrationStat/fetch',
@@ -36,7 +35,7 @@ export const fetchRegistrationStats = createAsyncThunk<
           Accept: 'application/json',
         },
       })
-      return response.data // Expected: RegistrationStat[]
+      return response.data 
     } catch (err: any) {
       return rejectWithValue(err?.response?.data?.detail || 'Failed to fetch registration stats')
     }

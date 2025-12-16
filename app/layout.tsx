@@ -1,6 +1,14 @@
-import ReduxProvider from '../store/Provider' // Adjust path as needed
-import './globals.css' // Ensure global styles are applied
+import ReduxProvider from '../store/Provider'
+import './globals.css'
 import { ToastProvider } from '../components/ui/ToastProvider'
+
+export const metadata = {
+  icons: {
+    icon: '/favicon.png',
+    shortcut: '/favicon.png',
+    apple: '/favicon.png',
+  },
+}
 
 export default function RootLayout({
   children,

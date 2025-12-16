@@ -3,10 +3,13 @@ import axios from 'axios'
 
 const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL
 
+// Error object interface for better typing
 interface TransferErrorObject {
   detail?: string
   [key: string]: any
 }
+
+// State structure
 interface TransferState {
   loading: boolean
   success: boolean
@@ -21,6 +24,7 @@ const initialState: TransferState = {
   message: null,
 }
 
+// Payload structure for the thunk
 interface TransferPayload {
   otp: string
   transaction_pin: string
@@ -29,6 +33,7 @@ interface TransferPayload {
   token: string
 }
 
+// Async thunk for initiating the transfer
 export const initiatekaitTransfer = createAsyncThunk(
   'transfer/initiatekaitTransfer',
   async (
@@ -51,21 +56,23 @@ export const initiatekaitTransfer = createAsyncThunk(
           },
         },
       )
-      return response.data
+      return response.data // Expected: { detail: 'Kait transfer is successful' }
     } catch (err: any) {
       return thunkAPI.rejectWithValue(err.response?.data || err.message)
     }
   },
 )
 
+// Slice
 const kaittransferSlice = createSlice({
-  name: 'transfer',
+  name: 'kaitTransfer',
   initialState,
   reducers: {
     resetTransferState: (state) => {
       state.loading = false
       state.success = false
       state.error = null
+      state.message = null // ✅ Reset message as well
     },
   },
   extraReducers: (builder) => {
@@ -74,20 +81,27 @@ const kaittransferSlice = createSlice({
         state.loading = true
         state.success = false
         state.error = null
+        state.message = null
       })
       .addCase(initiatekaitTransfer.fulfilled, (state, action) => {
         state.loading = false
         state.success = true
         state.error = null
-        state.message =
-          action.payload?.message || 'Transfer completed successfully'
+        state.message = action.payload?.detail || 'Transfer completed successfully'
       })
-
       .addCase(initiatekaitTransfer.rejected, (state, action) => {
         state.loading = false
         state.success = false
-        state.error = action.payload || 'Something went wrong'
+        state.message = null
+
+        const payload = action.payload as TransferErrorObject
+
+        state.error =
+          typeof payload === 'string'
+            ? payload
+            : payload?.detail || 'Something went wrong'
       })
+
   },
 })
 

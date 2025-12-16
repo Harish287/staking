@@ -10,12 +10,14 @@ interface TransferPayload {
 interface TransferState {
   loading: boolean
   success: boolean
+  successMessage: string | null
   error: string | null
 }
 
 const initialState: TransferState = {
   loading: false,
   success: false,
+  successMessage: null,
   error: null,
 }
 
@@ -32,7 +34,7 @@ export const initiateTransferIncomeToSuper = createAsyncThunk(
       formData.append('amount', payload.amount.toString())
 
       const response = await axios.post(
-        `${baseURL}transfer/intiate/income/to/super`,
+        `${baseURL}transfer/intiate/self_income_to_super`,
         formData,
         {
           headers: {
@@ -43,6 +45,7 @@ export const initiateTransferIncomeToSuper = createAsyncThunk(
         },
       )
 
+      // Return full response so we can show the message
       return response.data
     } catch (error: any) {
       return rejectWithValue(
@@ -61,6 +64,7 @@ const transferSlice = createSlice({
     resetTransferState: (state) => {
       state.loading = false
       state.success = false
+      state.successMessage = null
       state.error = null
     },
   },
@@ -69,12 +73,18 @@ const transferSlice = createSlice({
       .addCase(initiateTransferIncomeToSuper.pending, (state) => {
         state.loading = true
         state.success = false
+        state.successMessage = null
         state.error = null
       })
-      .addCase(initiateTransferIncomeToSuper.fulfilled, (state) => {
-        state.loading = false
-        state.success = true
-      })
+      .addCase(
+        initiateTransferIncomeToSuper.fulfilled,
+        (state, action: PayloadAction<any>) => {
+          state.loading = false
+          state.success = true
+          // Save the success message from API
+          state.successMessage = action.payload.detail || 'Transfer successful'
+        },
+      )
       .addCase(initiateTransferIncomeToSuper.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string

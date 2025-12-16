@@ -3,7 +3,7 @@ import axios from 'axios'
 
 export interface DropdownItem {
   id: string
-  value: string
+  value: string | number | null
 }
 
 export interface DropdownOptions {
@@ -18,12 +18,20 @@ export interface DropdownOptions {
   nominee_relations: DropdownItem[]
   permission_types: DropdownItem[]
   club_types: DropdownItem[]
+  wallet_kinds: DropdownItem[]
   ewallet_kinds: DropdownItem[]
   payout_frequencies: DropdownItem[]
   kyc_status: DropdownItem[]
   fiat_transfer_options: DropdownItem[]
   wallets: DropdownItem[]
   wallet_filter: DropdownItem[]
+  binary_income_percentage: DropdownItem[]
+  restake_wallet_kinds: DropdownItem[]
+  voucher_kinds: DropdownItem[]
+  ros_pay_wallet_kinds: DropdownItem[]
+  capital_pay_wallet_kinds: DropdownItem[]
+  capping_limit?: DropdownItem[]
+
 }
 
 interface DropdownOptionsState {
@@ -47,12 +55,12 @@ export const fetchDropdownOptions = createAsyncThunk<
 >('dropdown/fetchOptions', async (_, { rejectWithValue }) => {
   try {
     const response = await axios.get<DropdownOptions>(
-      `${baseURL}context/dropdown-optionst`,
+      `${baseURL}context/dropdown-options`
     )
     return response.data
   } catch (err: any) {
     return rejectWithValue(
-      err.response?.data?.message || 'Failed to fetch dropdown options',
+      err.response?.data?.message || 'Failed to fetch dropdown options'
     )
   }
 })

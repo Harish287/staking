@@ -19,7 +19,7 @@ interface KycData {
   postal_code: string
   address_1: string
   address_2: string
-
+  user_id: string
   bank_data: {
     bank_name: string | null
     account_type: string | null

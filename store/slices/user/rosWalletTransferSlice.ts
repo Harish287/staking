@@ -11,12 +11,14 @@ interface TransferErrorObject {
 interface RosState {
   loading: boolean
   success: boolean
+  successMessage: string | null
   error: string | TransferErrorObject | null
 }
 
 const initialState: RosState = {
   loading: false,
   success: false,
+  successMessage: null,
   error: null,
 }
 
@@ -32,7 +34,7 @@ export const initiateRos = createAsyncThunk(
   async ({ otp, transaction_pin, amount, token }: RosPayload, thunkAPI) => {
     try {
       const response = await axios.post(
-        `${baseURL}transfer/intiate/ros`,
+        `${baseURL}transfer/intiate/self_ros_to_kait`,
         new URLSearchParams({
           otp,
           transaction_pin,
@@ -47,18 +49,21 @@ export const initiateRos = createAsyncThunk(
       )
       return response.data
     } catch (err: any) {
-      return thunkAPI.rejectWithValue(err.response?.data || err.message)
+      return thunkAPI.rejectWithValue(
+        err.response?.data?.detail || err.response?.data || err.message,
+      )
     }
   },
 )
 
 const RosSlice = createSlice({
-  name: 'Ros',
+  name: 'Rostransfer',
   initialState,
   reducers: {
     resetRosState: (state) => {
       state.loading = false
       state.success = false
+      state.successMessage = null
       state.error = null
     },
   },
@@ -67,11 +72,14 @@ const RosSlice = createSlice({
       .addCase(initiateRos.pending, (state) => {
         state.loading = true
         state.success = false
+        state.successMessage = null
         state.error = null
       })
-      .addCase(initiateRos.fulfilled, (state) => {
+      .addCase(initiateRos.fulfilled, (state, action) => {
         state.loading = false
         state.success = true
+        state.successMessage =
+          action.payload?.detail || 'ROS Wallet transfer successful'
         state.error = null
       })
       .addCase(initiateRos.rejected, (state, action) => {

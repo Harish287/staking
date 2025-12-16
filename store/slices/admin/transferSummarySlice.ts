@@ -6,12 +6,16 @@ export interface TransferSummaryItem {
   id: string
   email: string
   amount: number
+  opening_balance: number
+  closing_balance: number
   transaction_type: string
   description: string
   transaction_link?: string
   created_at: string
+  updated_at?: string | null
   wallet_name: string
 }
+
 
 interface FetchTransferSummaryParams {
   wallets?: string[]
@@ -40,7 +44,6 @@ interface TransferSummaryState {
   downloadError: string | null
 }
 
-// 2. Initial State
 const initialState: TransferSummaryState = {
   items: [],
   total: 0,
@@ -98,8 +101,8 @@ export const fetchTransferSummary = createAsyncThunk(
     } catch (error: any) {
       return rejectWithValue(
         error?.response?.data?.detail ||
-          error?.response?.data?.message ||
-          'Failed to fetch transfer summary',
+        error?.response?.data?.message ||
+        'Failed to fetch transfer summary',
       )
     }
   },
@@ -155,8 +158,8 @@ export const downloadTransferSummary = createAsyncThunk(
     } catch (error: any) {
       return rejectWithValue(
         error?.response?.data?.message ||
-          error?.response?.data?.detail ||
-          'Failed to download transfer summary',
+        error?.response?.data?.detail ||
+        'Failed to download transfer summary',
       )
     }
   },

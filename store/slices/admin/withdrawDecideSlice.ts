@@ -29,7 +29,8 @@ export const decideWithdrawRequest = createAsyncThunk(
   'withdraw/decide',
   async (payload: WithdrawActionPayload, thunkAPI) => {
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+      const token =
+        typeof window !== 'undefined' ? localStorage.getItem('token') : null
 
       const formData = new URLSearchParams()
       formData.append('withdraw_request_id', payload.withdraw_request_id)
@@ -50,12 +51,19 @@ export const decideWithdrawRequest = createAsyncThunk(
         }
       )
 
+      // ✅ Return full data — even if it has "detail"
       return response.data
     } catch (error: any) {
-      return thunkAPI.rejectWithValue(error.response?.data?.message || 'Action failed')
+      const errorMessage =
+        error.response?.data?.detail ||
+        error.response?.data?.message ||
+        'Action failed'
+      return thunkAPI.rejectWithValue(errorMessage)
     }
   }
 )
+
+
 
 const withdrawActionSlice = createSlice({
   name: 'withdrawAction',

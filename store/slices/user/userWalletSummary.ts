@@ -68,7 +68,7 @@ export const fetchWalletSummary = createAsyncThunk(
     } catch (error: any) {
       const msg = error.response?.data?.detail
       if (error.response?.status === 404 && msg === 'No records found') {
-        return rejectWithValue('No records found') 
+        return rejectWithValue('No records found')
       }
       return rejectWithValue('Failed to fetch wallet summary')
     }
@@ -113,9 +113,9 @@ const userWalletSummarySlice = createSlice({
 
         const message = action.payload as string
         if (message === 'No records found') {
-          state.items = [] 
+          state.items = []
           state.total = 0
-          state.error = null 
+          state.error = null
         } else {
           state.error = message
         }

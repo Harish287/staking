@@ -3,7 +3,7 @@ import { UserTreeNode } from '@/store/slices/user/userTreeApiList'
 
 export interface TeamMember extends UserTreeNode {
   children: TeamMember[]
-  user_id: string  // ✅ Ensure this matches the structure expected in teamTree.tsx
+  user_id: string 
 }
 
 export default function buildTeamTree(flatNodes: UserTreeNode[] = []): TeamMember[] {
@@ -14,7 +14,7 @@ export default function buildTeamTree(flatNodes: UserTreeNode[] = []): TeamMembe
     nodeMap[node.id] = {
       ...node,
       children: [],
-      user_id: node.user_id || node.id, // or however you want to derive it
+      user_id: node.user_id || node.id, 
     }
   }
 

@@ -4,6 +4,7 @@ import tokenAuthReducer from './slices/tokenAuth'
 import profileReducer from './slices/profileSlice'
 import nomineeReducer from './slices/nomineeslice'
 import KycdownloadReducer from './slices/kycListdownload'
+import Kyc from './slices/kycListdownload'
 import bankReducer from './slices/user/bankSlice'
 import investorReducer from './slices/admin/investorSlice'
 import updateUserPermission from './slices/admin/permisionSlice'
@@ -22,6 +23,8 @@ import transferPinStatusReducer from './slices/user/transferPinStatusSlice'
 import eligibleUsersTransferReducer from './slices/user/eligibleUserTransferSlice'
 import restakeWalletReducer from './slices/user/restakeTransferSlice'
 import RosWalletReducer from './slices/user/rosWalletTransferSlice'
+import RosToREstakeReducer from './slices/user/RosToRestakeTransfer'
+import FixedRosWalletReducer from './slices/user/fixedRosTransferSlice'
 import adhocWalletReducer from './slices/user/adhocTransferSlice'
 import fiatWalletReducer from './slices/user/fiatWalletTransfer'
 import dropDownOptionsReducer from './slices/dropdownOptions'
@@ -31,8 +34,11 @@ import updateBeneficiaryReducer from './slices/user/updateBeneficiary'
 import adminbeneficiaryReducer from './slices/admin/beneficiaryAdminSlice'
 import FiatwithdrawReducer from './slices/user/walletWithdrawal/fiatWallet'
 import FiatwithdrawFormReducer from './slices/user/walletWithdrawal/fiatWithdrawForm'
+import FixedRoswithdrawFormReducer from './slices/user/walletWithdrawal/fixedRosWithdrawForm'
 import fiatWalletSummaryReducer from './slices/user/walletWithdrawal/fiatWithdrawSummary'
+import fixedRosWalletSummaryReducer from './slices/user/walletWithdrawal/fixedRosWithdrawalSummary'
 import RoswithdrawReducer from './slices/user/walletWithdrawal/rosWallet'
+import FixedRoswithdrawReducer from './slices/user/walletWithdrawal/fixedRosWalletbalance'
 import RoswithdrawFormReducer from './slices/user/walletWithdrawal/rosWithdrawForm'
 import RosWalletSummaryReducer from './slices/user/walletWithdrawal/rosWithdrawSummary'
 import BeneficiaryEligibleReducer from './slices/user/beneficiaryeligible'
@@ -51,6 +57,8 @@ import VoucherBalanceReducer from './slices/user/voucher/voucherBalanceSlice'
 import voucherSummaryReducer from './slices/user/voucher/voucherSummarySlice'
 import voucherWalletSummaryReducer from './slices/user/voucher/voucherWalletSummary'
 import voucherUsageSummaryReducer from './slices/user/voucher/voucherUsageSummarySlice'
+import voucherReciptSummaryReducer from './slices/admin/voucherReciptSummarySilce'
+import voucherUsageAdminSummaryReducer from './slices/admin/voucherusageSlice'
 import WalletSplitReducer from './slices/admin/walletSplitConfigSlice'
 import WalletSplitListReducer from './slices/admin/walletSplitListSlice'
 import WalletSplitUpdateReducer from './slices/admin/walletSplitUpdateSlice'
@@ -63,6 +71,7 @@ import AdminTransferReducer from './slices/admin/transferSummarySlice'
 import UserWalletSummaryReducer from './slices/user/userWalletSummary'
 import IncomeToSuperTranferReducer from './slices/user/incomeToSuperTransferSlice'
 import AdhocToSuperTranferReducer from './slices/user/adhocToSuperTransferSlice'
+import VpayToIncomeTranferReducer from './slices/user/vpayToIncomeTransfer'
 import AdminStakeListReducer from './slices/admin/adminSliceListSlice'
 import AllContractsDownloadReducer from './slices/admin/allcontractsDownload'
 import SuperWalletTransferReducer from './slices/user/superWalletTransferSlice'
@@ -72,7 +81,23 @@ import eligibleUsersForUpdateReducer from './slices/admin/eligibleUserForUpdateS
 import updateUserReducer from './slices/admin/updateUserSlice'
 import transferBalanceReducer from './slices/user/TransferBalanceSlice'
 import userTreeIdReducer from './slices/admin/usertreeSlice'
+import kaitWalletLoadReducer from './slices/admin/kaitwalletloadSlice'
 import userTreeApiListIdReducer from './slices/user/userTreeApiList'
+import transferSearchReducer from "./slices/user/transferSearchSlice";
+import clubProgressReducer from './slices/user/nextClubSlice'
+import BinaryInfoReducer from './slices/binaryinfoslice'
+import RestakeReducer from './slices/user/restakeSlice'
+import DetailesComboListReducer from './slices/admin/detailesComboListSlice'
+import ComboOptionReducer from './slices/admin/comboPlanOptionSlice'
+import CreateComboPlanReducer from './slices/admin/createComboPlanSlice'
+import UpdateComboPlanReducer from './slices/admin/updateComboPlanSlice'
+import ComboPlanReducer from './slices/user/comboPlanSlice'
+import ComboStakePerformReducer from './slices/user/comboStakePerform'
+import SuperVisorListReducer from './slices/admin/supervisorListSlice'
+import supervisorAddReducer from "./slices/admin/supervisorAddSlice"
+import supervisorUpdateReducer from "./slices/admin/supervisorUpdateSlice"
+
+
 
 export const store = configureStore({
   reducer: {
@@ -82,6 +107,7 @@ export const store = configureStore({
     nominee: nomineeReducer,
     Kycdownload: KycdownloadReducer,
     kyclist: KycListSlice,
+    binaryInfo: BinaryInfoReducer,
     fetchKycData: kycSlice,
     BankAccount: bankReducer,
     investor: investorReducer,
@@ -89,6 +115,7 @@ export const store = configureStore({
     stakingPlans: stakingReducer,
     changePassword: changePasswordReducer,
     stakePlans: stakePlansReducer,
+    clubProgress: clubProgressReducer,
     resetpassword: resetPasswordSlice,
     transactionPin: transactionpassReducer,
     transactionOtp: transactionOtpReducer,
@@ -98,9 +125,13 @@ export const store = configureStore({
     AdhocWalletTransfer: adhocWalletReducer,
     restaketransfer: restakeWalletReducer,
     Rostransfer: RosWalletReducer,
+    RosToREstake: RosToREstakeReducer,
+    FixedRostransfer: FixedRosWalletReducer,
     TranferwalletOpt: transferWalletOtpReducer,
     transferPinStatus: transferPinStatusReducer,
     eligibleUsersTransfer: eligibleUsersTransferReducer,
+    transferSearch: transferSearchReducer,
+    kaitWalletLoad: kaitWalletLoadReducer,
     dropDownOptions: dropDownOptionsReducer,
     addbeneficiary: addbeneficiaryReducer,
     listbeneficiary: listbeneficiaryReducer,
@@ -108,8 +139,11 @@ export const store = configureStore({
     adminbeneficiary: adminbeneficiaryReducer,
     Fiatwithdraw: FiatwithdrawReducer,
     FiatwithdrawForm: FiatwithdrawFormReducer,
+    fixedroswithdrawForm: FixedRoswithdrawFormReducer,
     fiatWalletSummary: fiatWalletSummaryReducer,
+    fixedRosWalletSummary: fixedRosWalletSummaryReducer,
     Roswithdraw: RoswithdrawReducer,
+    FixedRoswithdraw: FixedRoswithdrawReducer,
     RoswithdrawForm: RoswithdrawFormReducer,
     RosWalletSummary: RosWalletSummaryReducer,
     BeneficiaryEligible: BeneficiaryEligibleReducer,
@@ -128,6 +162,8 @@ export const store = configureStore({
     voucherSummary: voucherSummaryReducer,
     voucherWalletSummary: voucherWalletSummaryReducer,
     voucherUsageSummary: voucherUsageSummaryReducer,
+    voucherReciptSummary: voucherReciptSummaryReducer,
+    voucherUsageAdminSummary: voucherUsageAdminSummaryReducer,
     WalletSplit: WalletSplitReducer,
     walletSplitList: WalletSplitListReducer,
     walletSplitUpdate: WalletSplitUpdateReducer,
@@ -140,6 +176,7 @@ export const store = configureStore({
     UserWalletSummary: UserWalletSummaryReducer,
     IncomeToSuperTranfer: IncomeToSuperTranferReducer,
     AdhocToSuperTranfer: AdhocToSuperTranferReducer,
+    VpayToIncomeTranfer: VpayToIncomeTranferReducer,
     AdminStakeList: AdminStakeListReducer,
     AllContractsDownload: AllContractsDownloadReducer,
     SuperWalletTransfer: SuperWalletTransferReducer,
@@ -149,7 +186,18 @@ export const store = configureStore({
     updateUser: updateUserReducer,
     transferBalance: transferBalanceReducer,
     userTreeId: userTreeIdReducer,
-    userTreeApiListId:userTreeApiListIdReducer
+    userTreeApiListId: userTreeApiListIdReducer,
+    Restake: RestakeReducer,
+    DetailesComboList: DetailesComboListReducer,
+    comboOption: ComboOptionReducer,
+    CreateComboPlan: CreateComboPlanReducer,
+    UpdateComboPlan: UpdateComboPlanReducer,
+    ComboPlan: ComboPlanReducer,
+    ComboStakePerform: ComboStakePerformReducer,
+    SuperVisorList: SuperVisorListReducer,
+    supervisorAdd: supervisorAddReducer,
+    supervisorUpdate: supervisorUpdateReducer,
+
   },
 })
 

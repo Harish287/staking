@@ -132,7 +132,7 @@ export default function ChangePasswordForm({ token }: { token: string }) {
 
             <div className="pt-4">
               <Button
-                className="w-full bg-gradient-to-r from-pink-600 to-gray-700 hover:from-pink-700 hover:to-gray-800 text-white shadow-lg"
+                className="w-full  bg-gradient-to-r from-blue-500 to-purple-700 hover:from-blue-700 hover:to-gray-800 text-white shadow-lg"
                 onClick={() => (window.location.href = '/auth/signin')}
               >
                 Continue to Login

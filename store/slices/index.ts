@@ -2,8 +2,10 @@ import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit'
 import axios from 'axios'
 import Cookies from 'js-cookie'
 import { encode } from '../../utils/base64'
+import toast from 'react-hot-toast'
 
 export interface KycApplication {
+  email: string
   // document_type: string
   user_id: string
   name: string
@@ -31,6 +33,7 @@ export interface AuthState {
   user: any
   error: string | null
   referralLink: string | null
+  referralFetched: boolean
   kycApplications: KycApplication[]
   totalPages: number
   name: string | null
@@ -52,6 +55,7 @@ const initialState: AuthState = {
   user: null,
   error: null,
   referralLink: null,
+  referralFetched: false,
   verifiedUsername: undefined,
   suggestedUsernames: undefined,
   kycApplications: [],
@@ -87,12 +91,13 @@ interface KycState {
 }
 
 // LOGIN USER
-export const loginUser = createAsyncThunk(
+export const loginUser = createAsyncThunk<
+  any,
+  { email: string; password: string },
+  { rejectValue: string }
+>(
   'auth/signin',
-  async (
-    { email, password }: { email: string; password: string },
-    { rejectWithValue },
-  ) => {
+  async ({ email, password }, { rejectWithValue }) => {
     try {
       const token = encode(`${email}:${password}`)
       const response = await axios.post(
@@ -104,7 +109,7 @@ export const loginUser = createAsyncThunk(
             Accept: 'application/json',
             Authorization: `Basic ${token}`,
           },
-        },
+        }
       )
 
       if (response.data.access_token) {
@@ -113,11 +118,17 @@ export const loginUser = createAsyncThunk(
       }
 
       return response.data
-      console.log('API Response:', response.data)
     } catch (error: any) {
-      return rejectWithValue(error.response?.data || 'Login failed')
+      const errResponse = error.response?.data
+      // Capture "detail" if it exists, else fallback
+      const message =
+        errResponse?.detail ||
+        errResponse?.message ||
+        error.message ||
+        'Login failed'
+      return rejectWithValue(message)
     }
-  },
+  }
 )
 
 // logout
@@ -172,7 +183,7 @@ export const generateReferralLink = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const token = Cookies.get('token') || localStorage.getItem('token')
-      if (!token) throw new Error('No token found')
+      if (!token) return rejectWithValue("User not authenticated")
 
       const response = await axios.get(
         `${baseURL}user/generate_referral_token`,
@@ -181,17 +192,26 @@ export const generateReferralLink = createAsyncThunk(
             Authorization: `Bearer ${token}`,
             Accept: 'application/json',
           },
-        },
+        }
       )
 
-      return response.data.referral_token // ✅ Fix: Extract correct key
+      return response.data.referral_token
+
     } catch (error: any) {
-      return rejectWithValue(
-        error.response?.data || 'Failed to generate referral link',
-      )
+
+      const apiMessage =
+        error?.response?.data?.detail ||
+        error?.response?.data?.message ||
+        error?.response?.data ||
+        'Failed to generate referral link'
+
+      return rejectWithValue(apiMessage)
     }
-  },
+  }
 )
+
+
+
 
 // REGISTER USER
 export const registerUser = createAsyncThunk<
@@ -327,8 +347,8 @@ export const verifyUsername = createAsyncThunk(
     } catch (error: any) {
       return rejectWithValue(
         error.response?.data ||
-          error.message ||
-          'An error occurred while verifying the username',
+        error.message ||
+        'An error occurred while verifying the username',
       )
     }
   },
@@ -568,18 +588,21 @@ const authSlice = createSlice({
 
       .addCase(loginUser.pending, (state) => {
         state.isLoading = true
+        state.error = null
       })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.isLoading = false
-        state.isAuthenticated = action.payload.success
-        state.user = action.payload.user
+        state.isAuthenticated = true
+        state.user = action.payload.user || null
+        state.error = null
       })
-      .addCase(loginUser.rejected, (state) => {
+      .addCase(loginUser.rejected, (state, action) => {
         state.isLoading = false
         state.isAuthenticated = false
         state.user = null
-        state.error = 'Login failed.'
+        state.error = action.payload || 'Login failed.'
       })
+
 
       .addCase(checkAuth.pending, (state) => {
         state.isLoading = true
@@ -594,6 +617,8 @@ const authSlice = createSlice({
         state.isAuthenticated = false
         state.user = null
         state.error = 'Session expired. Please log in again.'
+        toast.error(state.error)
+
       })
 
       .addCase(logoutUser.fulfilled, (state) => {
@@ -607,11 +632,11 @@ const authSlice = createSlice({
       .addCase(generateReferralLink.fulfilled, (state, action) => {
         state.isLoading = false
         state.referralLink = action.payload
+        state.referralFetched = true // mark as fetched
       })
       .addCase(generateReferralLink.rejected, (state, action) => {
         state.isLoading = false
-        state.error =
-          (action.payload as string) || 'Failed to generate referral link.'
+        state.error = (action.payload as string) || 'Failed to generate referral link.'
       })
 
       .addCase(verifyKYCStatus.pending, (state) => {
@@ -647,8 +672,8 @@ const authSlice = createSlice({
         state.usernameError = null
       })
       .addCase(verifyUsername.fulfilled, (state, action) => {
-        state.usernameAvailable = action.payload.available 
-        state.usernameError = null 
+        state.usernameAvailable = action.payload.available
+        state.usernameError = null
       })
       .addCase(verifyUsername.rejected, (state, action) => {
         state.usernameAvailable = null

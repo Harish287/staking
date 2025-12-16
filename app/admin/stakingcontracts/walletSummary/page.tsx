@@ -61,7 +61,7 @@ const TransferSummary = () => {
     (state: RootState) => state.dropDownOptions,
   )
 
-  const [wallets, setWallets] = useState<string[]>([])
+  const [wallets, setWallets] = useState<string[]>(["KaitWallet"])
   const [transactionTypes, setTransactionTypes] = useState<string[]>([])
   const [walletFilter, setWalletFilter] = useState<string[]>([])
   const [emails, setEmails] = useState<string[]>([])
@@ -83,7 +83,7 @@ const TransferSummary = () => {
         emails: updatedEmails,
         wallet_filter: updatedWalletFilter,
         page: updatedPage,
-        page_size: overridePageSize ?? pageSize, 
+        page_size: overridePageSize ?? pageSize,
       }),
     )
   }
@@ -95,7 +95,6 @@ const TransferSummary = () => {
       setEmails(updatedEmails)
       setEmailInput('')
       setPage(1)
-      applyFilter(wallets, transactionTypes, updatedEmails, walletFilter, 1)
     }
   }
 
@@ -103,7 +102,6 @@ const TransferSummary = () => {
     const updatedEmails = emails.filter((email) => email !== emailToRemove)
     setEmails(updatedEmails)
     setPage(1)
-    applyFilter(wallets, transactionTypes, updatedEmails, walletFilter, 1)
   }
 
   const handleWalletChange = (wallet: string) => {
@@ -112,7 +110,6 @@ const TransferSummary = () => {
       : [...wallets, wallet]
     setWallets(updatedWallets)
     setPage(1)
-    applyFilter(updatedWallets, transactionTypes, emails, walletFilter, 1)
   }
 
   const handleTransactionTypeChange = (type: string) => {
@@ -121,7 +118,6 @@ const TransferSummary = () => {
       : [...transactionTypes, type]
     setTransactionTypes(updatedTypes)
     setPage(1)
-    applyFilter(wallets, updatedTypes, emails, walletFilter, 1)
   }
 
   const handleWalletFilterChange = (filter: string) => {
@@ -130,16 +126,21 @@ const TransferSummary = () => {
       : [...walletFilter, filter]
     setWalletFilter(updatedFilters)
     setPage(1)
-    applyFilter(wallets, transactionTypes, emails, updatedFilters, 1)
   }
+
 
   useEffect(() => {
     dispatch(fetchDropdownOptions())
   }, [dispatch])
 
+  // useEffect(() => {
+  //   applyFilter(wallets, transactionTypes, emails, walletFilter, page)
+  // }, [wallets, transactionTypes, emails, walletFilter, page, pageSize])
   useEffect(() => {
-    applyFilter(wallets, transactionTypes, emails, walletFilter, page)
-  }, [page, pageSize])
+    applyFilter(wallets, transactionTypes, emails, walletFilter, 1)
+  }, [])
+
+
 
   const pageSizeOptions = [10, 25, 50, 100]
 
@@ -497,8 +498,20 @@ const TransferSummary = () => {
                 </div>
               )}
             </div>
+
           </div>
+          <div className="flex justify-end mt-6">
+            <Button
+              onClick={() => applyFilter(wallets, transactionTypes, emails, walletFilter, 1)}
+              className="bg-gradient-to-r from-green-500 to-emerald-700 hover:from-green-600 hover:to-emerald-800 text-white shadow-lg"
+            >
+              <Filter className="w-4 h-4 mr-2" />
+              Apply Filters
+            </Button>
+          </div>
+
         </Card>
+
 
         {/* Transactions Table */}
         <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border-0 overflow-hidden">
@@ -535,22 +548,16 @@ const TransferSummary = () => {
                         <span>Transaction Details</span>
                       </div>
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    {/* <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                       <div className="flex items-center space-x-2">
                         <div className="p-1 bg-gradient-to-r from-blue-500 to-purple-700 rounded">
                           <Mail className="w-3 h-3 text-white" />
                         </div>
                         <span>User Info</span>
                       </div>
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      <div className="flex items-center space-x-2">
-                        <div className="p-1 bg-gradient-to-r from-blue-500 to-purple-700 rounded">
-                          <Wallet className="w-3 h-3 text-white" />
-                        </div>
-                        <span>Wallet & Amount</span>
-                      </div>
-                    </th>
+                    </th> */}
+
+
                     <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                       <div className="flex items-center space-x-2">
                         <div className="p-1 bg-gradient-to-r from-blue-500 to-purple-700 rounded">
@@ -567,6 +574,31 @@ const TransferSummary = () => {
                         <span>Actions</span>
                       </div>
                     </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                      <div className="flex items-center space-x-2">
+                        <div className="p-1 bg-gradient-to-r from-blue-500 to-purple-700 rounded">
+                          <Wallet className="w-3 h-3 text-white" />
+                        </div>
+                        <span>Wallet & Amount</span>
+                      </div>
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                      <div className="flex items-center space-x-2">
+                        <div className="p-1 bg-gradient-to-r from-blue-500 to-purple-700 rounded">
+                          <ExternalLink className="w-3 h-3 text-white" />
+                        </div>
+                        <span>Opening</span>
+                      </div>
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                      <div className="flex items-center space-x-2">
+                        <div className="p-1 bg-gradient-to-r from-blue-500 to-purple-700 rounded">
+                          <ExternalLink className="w-3 h-3 text-white" />
+                        </div>
+                        <span>Closing</span>
+                      </div>
+                    </th>
+
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
@@ -586,6 +618,14 @@ const TransferSummary = () => {
                                 #{item.id}
                               </span>
                             </div> */}
+                            <div className="flex items-center space-x-3">
+                              <div className="p-2 bg-gradient-to-r from-blue-100 to-purple-100 rounded-lg">
+                                <Mail className="w-4 h-4 text-blue-600" />
+                              </div>
+                              <span className="font-medium text-gray-900">
+                                {item.email}
+                              </span>
+                            </div>
                             <p className="text-sm text-gray-600">
                               {item.description}
                             </p>
@@ -595,38 +635,8 @@ const TransferSummary = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center space-x-3">
-                            <div className="p-2 bg-gradient-to-r from-blue-100 to-purple-100 rounded-lg">
-                              <Mail className="w-4 h-4 text-blue-600" />
-                            </div>
-                            <span className="font-medium text-gray-900">
-                              {item.email}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="space-y-2">
-                            <div className="flex items-center space-x-2">
-                              <Wallet className="w-4 h-4 text-gray-500" />
-                              <span className="text-sm font-medium text-gray-700">
-                                {item.wallet_name}
-                              </span>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <span className="font-semibold flex items-center gap-1 text-lg text-gray-900">
-                                <Image
-                                  alt="KAIT Logo"
-                                  src={kaitimg}
-                                  width={20}
-                                  height={20}
-                                  className="object-contain"
-                                />
-                                {item.amount}
-                              </span>
-                            </div>
-                          </div>
-                        </td>
+
+
                         <td className="px-6 py-4">
                           <span
                             className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getTransactionColor(item.transaction_type)}`}
@@ -661,6 +671,73 @@ const TransferSummary = () => {
                             </span>
                           )}
                         </td>
+                        <td className="px-6 py-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center space-x-2">
+                              <Wallet className="w-4 h-4 text-gray-500" />
+                              <span className="text-sm font-medium text-gray-700">
+                                {item.wallet_name}
+                              </span>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <span className="font-semibold flex items-center gap-1 text-lg text-gray-900">
+                                <Image
+                                  alt="KAIT Logo"
+                                  src={kaitimg}
+                                  width={20}
+                                  height={20}
+                                  className="object-contain"
+                                />
+                                {item.amount}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center space-x-2">
+                              <Wallet className="w-4 h-4 text-gray-500" />
+                              <span className="text-sm font-medium text-gray-700">
+                                {item.wallet_name}
+                              </span>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <span className="font-semibold flex items-center gap-1 text-lg text-gray-900">
+                                <Image
+                                  alt="KAIT Logo"
+                                  src={kaitimg}
+                                  width={20}
+                                  height={20}
+                                  className="object-contain"
+                                />
+                                {item.opening_balance}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center space-x-2">
+                              <Wallet className="w-4 h-4 text-gray-500" />
+                              <span className="text-sm font-medium text-gray-700">
+                                {item.wallet_name}
+                              </span>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <span className="font-semibold flex items-center gap-1 text-lg text-gray-900">
+                                <Image
+                                  alt="KAIT Logo"
+                                  src={kaitimg}
+                                  width={20}
+                                  height={20}
+                                  className="object-contain"
+                                />
+                                {item.closing_balance}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+
                       </tr>
                     ))
                   ) : (
@@ -691,6 +768,18 @@ const TransferSummary = () => {
         {total > pageSize && (
           <Card className="p-6 bg-white/95 backdrop-blur-sm shadow-2xl border-0">
             <div className="flex items-center justify-between flex-wrap gap-4">
+
+              {/* Info */}
+              <div className="text-sm text-gray-600">
+                <span className="font-medium">
+                  Page {page} of {Math.ceil(total / pageSize)}
+                </span>
+                <span className="mx-2">•</span>
+                <span>
+                  Showing {items.length} of {total} records
+                </span>
+              </div>
+
               <div className="flex items-center space-x-4">
                 {/* Previous Button */}
                 <Button
@@ -710,35 +799,53 @@ const TransferSummary = () => {
                     const maxVisiblePages = 5
                     const half = Math.floor(maxVisiblePages / 2)
                     let startPage = Math.max(1, page - half)
-                    let endPage = Math.min(
-                      totalPages,
-                      startPage + maxVisiblePages - 1,
-                    )
+                    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1)
 
                     if (endPage - startPage + 1 < maxVisiblePages) {
                       startPage = Math.max(1, endPage - maxVisiblePages + 1)
                     }
 
-                    return Array.from(
-                      { length: endPage - startPage + 1 },
-                      (_, i) => startPage + i,
-                    ).map((pageNum) => (
-                      <Button
-                        key={pageNum}
-                        variant={page === pageNum ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => handlePageChange(pageNum)}
-                        className={
-                          page === pageNum
-                            ? 'bg-gradient-to-r from-blue-500 to-purple-700 text-white'
-                            : ''
-                        }
-                      >
-                        {pageNum}
-                      </Button>
-                    ))
+                    const pages: (number | string)[] = []
+
+                    // Always show first page
+                    if (startPage > 1) {
+                      pages.push(1)
+                      if (startPage > 2) pages.push("…") // left ellipsis
+                    }
+
+                    // Middle range
+                    for (let i = startPage; i <= endPage; i++) {
+                      pages.push(i)
+                    }
+
+                    // Always show last page
+                    if (endPage < totalPages) {
+                      if (endPage < totalPages - 1) pages.push("…") // right ellipsis
+                      pages.push(totalPages)
+                    }
+
+                    return pages.map((pageNum, idx) =>
+                      pageNum === "…" ? (
+                        <span key={`ellipsis-${idx}`} className="px-2">…</span>
+                      ) : (
+                        <Button
+                          key={pageNum}
+                          variant={page === pageNum ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => handlePageChange(pageNum as number)}
+                          className={
+                            page === pageNum
+                              ? 'bg-gradient-to-r from-blue-500 to-purple-700 text-white'
+                              : ''
+                          }
+                        >
+                          {pageNum}
+                        </Button>
+                      ),
+                    )
                   })()}
                 </div>
+
 
                 {/* Next Button */}
                 <Button
@@ -784,16 +891,7 @@ const TransferSummary = () => {
                 </FormControl>
               </div>
 
-              {/* Info */}
-              <div className="text-sm text-gray-600">
-                <span className="font-medium">
-                  Page {page} of {Math.ceil(total / pageSize)}
-                </span>
-                <span className="mx-2">•</span>
-                <span>
-                  Showing {items.length} of {total} records
-                </span>
-              </div>
+
             </div>
           </Card>
         )}

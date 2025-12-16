@@ -9,7 +9,7 @@ import { PiUserListBold } from 'react-icons/pi'
 import { LuSettings } from 'react-icons/lu'
 import Logo from '../../../assets/logo2x.png'
 import { LuCircleUserRound } from 'react-icons/lu'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { GoArrowSwitch } from 'react-icons/go'
 import {
   DropdownMenu,
@@ -24,12 +24,46 @@ import { Button } from '../../../components/ui/button'
 import Cookies from 'js-cookie'
 import { usePathname, useRouter } from 'next/navigation'
 import useLogout from '../../../components/hooks/userLogout'
+import { GiTeamIdea } from "react-icons/gi";
+
 
 function Navigation() {
   const [isOpen, setIsOpen] = useState(false)
   const { handleLogout } = useLogout()
   const router = useRouter()
   const pathname = usePathname()
+
+  // ✅ Map of routes to page titles
+  const routeTitles: Record<string, string> = {
+    '/admin/dashboard': 'Admin Dashboard',
+    '/admin/stakingcontracts/allcontracts': 'All Staking Contracts',
+    '/admin/stakingcontracts/walletSummary': 'Wallet Summary',
+    '/admin/stakingcontracts/voucherSummary': 'Voucher Summary',
+    '/admin/stakingcontracts/voucherUsageSummary': 'Voucher Usage Summary',
+    '/admin/ClubVolume': 'Club Volume',
+    '/admin/Withdrawal/pendingApproval': 'Pending Withdrawals',
+    '/admin/Withdrawal/approved': 'Approved Withdrawals',
+    '/admin/Withdrawal/rejected': 'Rejected Withdrawals',
+    '/admin/KYCList': 'KYC List',
+    '/admin/UserList': 'User List',
+    '/admin/lists/supervisor': 'Supervisor List',
+    '/admin/settings/addWallet': 'Wallet Split Config',
+    '/admin/settings/stakePlans': 'Stake Plans',
+    '/admin/settings/combinePlans': 'Combine Plans',
+    '/admin/beneficiary': 'Beneficiary Management',
+    '/admin/profile': 'Admin Profile',
+  }
+
+  // ✅ Update browser tab title dynamically
+  useEffect(() => {
+    const pageName = routeTitles[pathname] || 'Admin Panel'
+    document.title = `${pageName} - KAIT Admin`
+  }, [pathname])
+
+  const handleLogoutClick = (e: React.MouseEvent) => {
+    e.preventDefault()
+    handleLogout()
+  }
 
   return (
     <div>
@@ -62,13 +96,12 @@ function Navigation() {
                 </DropdownMenuGroup>
                 <DropdownMenuGroup>
                   <DropdownMenuItem>
-                    <Link
-                      href="/auth/signin"
+                    <button
                       onClick={handleLogout}
-                      className=" block border-b border-gray-100 font-semibold   text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
+                      className="w-full text-left block border-b border-gray-100 font-semibold text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
                     >
                       Logout
-                    </Link>
+                    </button>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
@@ -119,11 +152,10 @@ function Navigation() {
       >
         <Link
           href="/admin/dashboard"
-          className={`flex justify-center items-center py-[12px] gap-1.5 ${
-            pathname === '/admin/dashboard'
-              ? 'border-b-2 border-blue-500 text-blue-600'
-              : 'text-[#7668fe]'
-          }`}
+          className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname === '/admin/dashboard'
+            ? 'border-b-2 border-blue-500 text-blue-600'
+            : 'text-[#7668fe]'
+            }`}
         >
           <MdOutlineDashboard className=" text-[23px]" /> Dashboard
         </Link>
@@ -182,11 +214,10 @@ function Navigation() {
         <div className="flex">
           <div className="group relative cursor-pointer">
             <div
-              className={`flex justify-center items-center py-[12px] gap-1.5 ${
-                pathname.startsWith('/admin/stakingcontracts/')
-                  ? 'border-b-2 border-blue-500 text-blue-600'
-                  : 'text-[#7668fe]'
-              }`}
+              className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname.startsWith('/admin/stakingcontracts/')
+                ? 'border-b-2 border-blue-500 text-blue-600'
+                : 'text-[#7668fe]'
+                }`}
             >
               <Link
                 href="#"
@@ -220,6 +251,24 @@ function Navigation() {
               >
                 Wallet Summary
               </Link>
+              <Link
+                href="/admin/stakingcontracts/voucherSummary"
+                className="my-2 block border-b border-gray-100 font-semibold   text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
+              >
+                Voucher Summary
+              </Link>
+              <Link
+                href="/admin/stakingcontracts/voucherUsageSummary"
+                className="my-2 block border-b border-gray-100 font-semibold   text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
+              >
+                Voucher Usage Summary
+              </Link>
+              <Link
+                href="/admin/stakingcontracts/voucherReciptSummary"
+                className="my-2 block border-b border-gray-100 font-semibold   text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
+              >
+                Voucher Recipt Summary
+              </Link>
               {/* <Link
                 href="/admin/stakingcontracts/incomeAccountSummary"
                 className="my-2 block border-b border-gray-100 font-semibold   text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
@@ -250,24 +299,34 @@ function Navigation() {
               >
                 Restake Wallet Summary
               </Link> */}
-              <Link
+              {/* <Link
                 href="/admin/stakingcontracts/ClubVolume"
                 className="my-2 block border-b border-gray-100 font-semibold   text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
               >
                 Club Volume
-              </Link>
+              </Link> */}
             </div>
           </div>
         </div>
 
+
+        <Link
+          href="/admin/ClubVolume"
+          className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname === '/admin/ClubVolume'
+            ? 'border-b-2 border-blue-500 text-blue-600'
+            : 'text-[#7668fe]'
+            }`}
+        >
+          <GiTeamIdea className=" text-[23px]" /> Club Volume
+        </Link>
+
         <div className="flex">
           <div className="group relative cursor-pointer">
             <div
-              className={`flex justify-center items-center py-[12px] gap-1.5 ${
-                pathname.startsWith('/admin/Withdrawal/')
-                  ? 'border-b-2 border-blue-500 text-blue-600'
-                  : 'text-[#7668fe]'
-              }`}
+              className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname.startsWith('/admin/Withdrawal/')
+                ? 'border-b-2 border-blue-500 text-blue-600'
+                : 'text-[#7668fe]'
+                }`}
             >
               <Link
                 href="#"
@@ -313,33 +372,79 @@ function Navigation() {
 
         <Link
           href="/admin/KYCList"
-          className={`flex justify-center items-center py-[12px] gap-1.5 ${
-            pathname === '/admin/KYCList'
-              ? 'border-b-2 border-blue-500 text-blue-600'
-              : 'text-[#7668fe]'
-          }`}
+          className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname === '/admin/KYCList'
+            ? 'border-b-2 border-blue-500 text-blue-600'
+            : 'text-[#7668fe]'
+            }`}
         >
           <MdOutlineListAlt className=" text-[23px]" /> KYC List
         </Link>
-        <Link
+        {/* <Link
           href="/admin/UserList"
-          className={`flex justify-center items-center py-[12px] gap-1.5 ${
-            pathname === '/admin/UserList'
-              ? 'border-b-2 border-blue-500 text-blue-600'
-              : 'text-[#7668fe]'
-          }`}
+          className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname === '/admin/UserList'
+            ? 'border-b-2 border-blue-500 text-blue-600'
+            : 'text-[#7668fe]'
+            }`}
         >
           <PiUserListBold className=" text-[23px]" /> User List
-        </Link>
-
+        </Link> */}
         <div className="flex">
           <div className="group relative cursor-pointer">
             <div
-              className={`flex justify-center items-center py-[12px] gap-1.5 ${
-                pathname.startsWith('/admin/settings/.')
+              className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname.startsWith('/admin/lists/.')
+                ? 'border-b-2 border-blue-500 text-blue-600'
+                : 'text-[#7668fe]'
+                }`}
+            >
+              <Link
+                href="#"
+                className="menu-hover text-base font-medium  flex items-center justify-center gap-1.5"
+              >
+                <PiUserListBold className=" text-[23px]" /> Lists
+              </Link>
+              <span>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  className="h-6 w-6 m-0"
+                >
+                  <path d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                </svg>
+              </span>
+            </div>
+
+            <div className="invisible absolute z-50 text-sm flex w-max h-auto flex-col bg-gray-100 py-1 px-4 text-gray-800 shadow-xl group-hover:visible">
+              <Link
+                href="/admin/UserList"
+                className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname === '/admin/UserList'
                   ? 'border-b-2 border-blue-500 text-blue-600'
                   : 'text-[#7668fe]'
-              }`}
+                  }`}
+              >
+                <PiUserListBold className=" text-[23px]" /> User List
+              </Link>
+              <Link
+                href="/admin/lists/supervisor"
+                className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname === '/admin/lists/supervisor'
+                  ? 'border-b-2 border-blue-500 text-blue-600'
+                  : 'text-[#7668fe]'
+                  }`}
+              >
+                <PiUserListBold className=" text-[23px]" /> Supervisor List
+              </Link>
+            </div>
+
+          </div>
+        </div>
+        <div className="flex">
+          <div className="group relative cursor-pointer">
+            <div
+              className={`flex justify-center items-center py-[12px] gap-1.5 ${pathname.startsWith('/admin/settings/.')
+                ? 'border-b-2 border-blue-500 text-blue-600'
+                : 'text-[#7668fe]'
+                }`}
             >
               <Link
                 href="#"
@@ -367,11 +472,11 @@ function Navigation() {
               >
                 admin Metrics
               </Link> */}
-                <Link
+              <Link
                 href="/admin/settings/addWallet"
                 className="my-2 block border-b border-gray-100 font-semibold   text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
               >
-               WalletSplit Config
+                WalletSplit Config
               </Link>
               <Link
                 href="/admin/settings/stakePlans"
@@ -379,7 +484,13 @@ function Navigation() {
               >
                 StakePlans
               </Link>
-               <Link
+              <Link
+                href="/admin/settings/combinePlan"
+                className="my-2 block border-b border-gray-100 font-semibold   text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
+              >
+                CombinePlan
+              </Link>
+              <Link
                 href="/admin/beneficiary"
                 className="my-2 block border-b border-gray-100 font-semibold   text-[#7668fe] hover:duration-1000 hover:text-black md:mx-2"
               >

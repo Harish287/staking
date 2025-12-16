@@ -37,7 +37,7 @@ export const initiateFiatTransfer = createAsyncThunk(
   ) => {
     try {
       const response = await axios.post(
-        `${baseURL}transfer/intiate/fiat`,
+        `${baseURL}transfer/intiate/self_fiat_to_kait`,
         new URLSearchParams({
           otp,
           transaction_pin,

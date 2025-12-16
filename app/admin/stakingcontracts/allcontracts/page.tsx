@@ -33,7 +33,7 @@ import toast from 'react-hot-toast'
 
 const StakeListPage = () => {
   const dispatch = useAppDispatch()
-  const { items, loading, error, page, totalPages } = useAppSelector(
+  const { items, loading, error, page, total, totalPages } = useAppSelector(
     (state) => state.AdminStakeList,
   )
   const [stakeStatus, setStakeStatus] = useState<'any' | 'active' | 'closed'>(
@@ -53,7 +53,7 @@ const StakeListPage = () => {
           stake_status: stakeStatus,
           search: searchTerm,
           page,
-          page_size: 10,
+          page_size: pageSize,
         }),
       ).unwrap(),
       {
@@ -67,11 +67,25 @@ const StakeListPage = () => {
     )
   }
 
+  const [pageSize, setPageSize] = useState(10)
+
+
   useEffect(() => {
+    // Fetch only on page or pageSize change
     dispatch(
-      fetchStakeList({ stake_status: stakeStatus, page: 1, page_size: 10 }),
-    )
-  }, [dispatch, stakeStatus])
+      fetchStakeList({
+        stake_status: stakeStatus,
+        search: searchTerm,
+        page,
+        page_size: pageSize,
+      })
+    );
+  }, [page, pageSize, dispatch]);
+
+
+
+
+
 
   const handleRefresh = () => {
     dispatch(fetchStakeList({ stake_status: stakeStatus, page, page_size: 10 }))
@@ -81,18 +95,35 @@ const StakeListPage = () => {
     dispatch(
       fetchStakeList({
         stake_status: stakeStatus,
+        search: searchTerm,
         page: newPage,
-        page_size: 10,
+        page_size: pageSize,
       }),
     )
   }
 
-  const filteredItems = items.filter(
-    (item) =>
-      item.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.contract.toLowerCase().includes(searchTerm.toLowerCase()),
-  )
+  const applyFilters = () => {
+    dispatch(
+      fetchStakeList({
+        stake_status: stakeStatus,
+        search: searchTerm,
+        page: 1,
+        page_size: pageSize,
+      })
+    )
+  }
+
+
+
+
+
+  // const filteredItems = items.filter(
+  //   (item) =>
+  //     item.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  //     item.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  //     item.contract.toLowerCase().includes(searchTerm.toLowerCase()),
+  // )
+
 
   const getStatusColor = (matured: boolean) => {
     return matured
@@ -103,7 +134,6 @@ const StakeListPage = () => {
   const getStatusIcon = (matured: boolean) => {
     return matured ? <CheckCircle size={16} /> : <Clock size={16} />
   }
-  const [pageSize, setPageSize] = useState(10)
 
   const getPlanColor = (plan: string) => {
     const colors = {
@@ -116,8 +146,14 @@ const StakeListPage = () => {
   }
 
   const calculateProgress = (remaining: number, total: number) => {
-    return ((total - remaining) / total) * 100
+    const progress = ((total - remaining) / total) * 100
+    return Math.min(100, progress) // cap at 100
   }
+
+  const getDisplayCompleted = (completed: number, total: number) => {
+    return Math.min(completed, total) // cap at total
+  }
+
 
   return (
     <div className="min-h-screen bg-gradient-to-r from-blue-500 to-purple-700 p-6">
@@ -165,7 +201,7 @@ const StakeListPage = () => {
               <div>
                 <p className="text-blue-100 text-sm">Total Contracts</p>
                 <p className="text-3xl font-bold  flex justify-center">
-                  {items.length}
+                  {total}
                 </p>
               </div>
               <div className="p-3 bg-white/20 rounded-xl">
@@ -192,8 +228,14 @@ const StakeListPage = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-blue-100 text-sm">Total Invested</p>
-                <p className="text-3xl font-bold  flex justify-center">
-                  ₹
+                <p className="text-3xl font-bold gap-2  flex justify-center">
+                  <Image
+                    alt="KAIT Logo"
+                    src={kaitimg}
+                    width={24}
+                    height={24}
+                    className="object-contain"
+                  />
                   {items
                     .reduce((sum, item) => sum + item.invested, 0)
                     .toLocaleString()}
@@ -209,7 +251,7 @@ const StakeListPage = () => {
           <div className="rounded-xl border shadow-sm p-6 bg-white/10 backdrop-blur-sm border-white/20 text-white">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-blue-100 text-sm">Matured</p>
+                <p className="text-blue-100 text-sm">Matured on this page</p>
                 <p className="text-3xl font-bold  flex justify-center">
                   {items.filter((item) => item.matured).length}
                 </p>
@@ -224,65 +266,68 @@ const StakeListPage = () => {
         {/* Controls */}
         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+
             <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
+
               {/* Search */}
               <div className="relative">
-                <Search
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                  size={20}
-                />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                 <input
                   type="text"
                   placeholder="Search contracts, users, or emails..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent w-full sm:w-80"
+                  className="pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent w-full sm:w-80"
                 />
               </div>
 
               {/* Status Filter */}
               <div className="relative">
-                <Filter
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                  size={16}
-                />
+                <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
                 <select
                   value={stakeStatus}
                   onChange={(e) => setStakeStatus(e.target.value as any)}
-                  className="pl-10 pr-8 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent appearance-none bg-white"
+                  className="pl-10 pr-8 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
                 >
                   <option value="any">All Status</option>
                   <option value="active">Active Only</option>
                   <option value="closed">Closed Only</option>
                 </select>
               </div>
+
+              {/* Apply Filters Button */}
+              <button
+                onClick={applyFilters}
+                className="px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-700 text-white rounded-lg hover:from-blue-600 hover:to-purple-800 transition-all shadow-sm"
+              >
+                Apply Filters
+              </button>
             </div>
 
             {/* View Toggle */}
             <div className="flex items-center space-x-2 bg-gray-100 rounded-lg p-1">
               <button
                 onClick={() => setViewMode('table')}
-                className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                  viewMode === 'table'
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-700 text-white shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
+                className={`px-3 py-1 rounded-md text-sm font-medium ${viewMode === 'table'
+                  ? 'bg-gradient-to-r from-blue-500 to-purple-700 text-white shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+                  }`}
               >
                 Table
               </button>
               <button
                 onClick={() => setViewMode('cards')}
-                className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                  viewMode === 'cards'
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-700 text-white shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
+                className={`px-3 py-1 rounded-md text-sm font-medium ${viewMode === 'cards'
+                  ? 'bg-gradient-to-r from-blue-500 to-purple-700 text-white shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+                  }`}
               >
                 Cards
               </button>
             </div>
           </div>
         </div>
+
       </div>
 
       {/* Loading State */}
@@ -335,7 +380,13 @@ const StakeListPage = () => {
                       </th>
                       <th className="px-2 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                         <div className="flex items-center space-x-2">
-                          <DollarSign size={14} />
+                          <Image
+                            alt="KAIT Logo"
+                            src={kaitimg}
+                            width={14}
+                            height={14}
+                            className="object-contain"
+                          />
                           <span>Investment</span>
                         </div>
                       </th>
@@ -360,7 +411,7 @@ const StakeListPage = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {filteredItems.map((item, index) => (
+                    {items.map((item, index) => (
                       <tr
                         key={item.contract}
                         className="hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 transition-colors"
@@ -456,7 +507,7 @@ const StakeListPage = () => {
           ) : (
             /* Cards View */
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredItems.map((item) => (
+              {items.map((item) => (
                 <div
                   key={item.contract}
                   className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow"
@@ -520,24 +571,29 @@ const StakeListPage = () => {
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs text-gray-600">
                       <span>
-                        Progress: {item.total - item.remaining} / {item.total}
+                        Progress: {getDisplayCompleted(item.completed, item.total)} / {item.total}
                       </span>
-                      <span>
-                        {Math.round(
-                          calculateProgress(item.remaining, item.total),
-                        )}
-                        %
-                      </span>
+
+                      {calculateProgress(item.remaining, item.total) >= 100 ? (
+                        <span className="text-green-600 font-medium">Matured</span>
+                      ) : (
+                        <span>{Math.round(calculateProgress(item.remaining, item.total))}%</span>
+                      )}
                     </div>
+
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div
-                        className="bg-gradient-to-r from-blue-500 to-purple-700 h-2 rounded-full transition-all duration-300"
+                        className={`h-2 rounded-full transition-all duration-300 ${calculateProgress(item.remaining, item.total) >= 100
+                          ? "bg-green-600"
+                          : "bg-gradient-to-r from-blue-500 to-purple-700"
+                          }`}
                         style={{
                           width: `${calculateProgress(item.remaining, item.total)}%`,
                         }}
                       ></div>
                     </div>
                   </div>
+
 
                   <div className="mt-4 pt-4 border-t border-gray-100">
                     <button className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-700 text-white rounded-lg hover:from-blue-600 hover:to-purple-800 transition-all">
@@ -551,7 +607,7 @@ const StakeListPage = () => {
           )}
 
           {/* Empty State */}
-          {filteredItems.length === 0 && !loading && (
+          {items.length === 0 && !loading && (
             <div className="text-center py-12 bg-white rounded-xl shadow-sm border border-gray-100">
               <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-700 rounded-full flex items-center justify-center mx-auto mb-4">
                 <FileText className="text-white" size={24} />
@@ -568,15 +624,13 @@ const StakeListPage = () => {
           )}
         </>
       )}
-      {/* Pagination */}
       <div className="flex flex-col sm:flex-row items-center justify-between mt-8 bg-white rounded-xl p-4 shadow-sm border border-gray-100 gap-4">
-        {/* Left: page info */}
         <div className="text-sm text-gray-600">
           Showing page {page} of {totalPages || 1}
         </div>
 
-        {/* Middle: page buttons */}
         <div className="flex items-center space-x-2">
+
           <button
             onClick={() => handlePageChange(page - 1)}
             disabled={page === 1}
@@ -587,24 +641,48 @@ const StakeListPage = () => {
           </button>
 
           <div className="flex items-center space-x-1">
-            {Array.from({ length: Math.min(5, totalPages || 1) }, (_, i) => {
-              const pageNum = i + 1
-              return (
-                <button
-                  key={pageNum}
-                  onClick={() => handlePageChange(pageNum)}
-                  className={`w-10 h-10 rounded-lg font-medium transition-colors ${
-                    page === pageNum
-                      ? 'bg-gradient-to-r from-blue-500 to-purple-700 text-white'
-                      : 'text-gray-600 hover:bg-gray-100'
-                  }`}
-                >
-                  {pageNum}
-                </button>
+            {(() => {
+              const pages: (number | string)[] = []
+              const total = totalPages || 1
+
+              if (total <= 7) {
+                for (let i = 1; i <= total; i++) pages.push(i)
+              } else {
+                pages.push(1)
+
+                if (page > 4) pages.push("...")
+
+                const start = Math.max(2, page - 1)
+                const end = Math.min(total - 1, page + 1)
+
+                for (let i = start; i <= end; i++) pages.push(i)
+
+                if (page < total - 3) pages.push("...")
+                pages.push(total)
+              }
+
+              return pages.map((p, i) =>
+                typeof p === "number" ? (
+                  <button
+                    key={i}
+                    onClick={() => handlePageChange(p)}
+                    className={`w-10 h-10 rounded-lg font-medium transition-colors ${page === p
+                      ? "bg-gradient-to-r from-blue-500 to-purple-700 text-white"
+                      : "text-gray-600 hover:bg-gray-100"
+                      }`}
+                  >
+                    {p}
+                  </button>
+                ) : (
+                  <span key={i} className="px-2 text-gray-400">
+                    {p}
+                  </span>
+                )
               )
-            })}
+            })()}
           </div>
 
+          {/* Next Button */}
           <button
             onClick={() => handlePageChange(page + 1)}
             disabled={page === totalPages}
@@ -614,6 +692,8 @@ const StakeListPage = () => {
             <ChevronRight size={16} />
           </button>
         </div>
+
+
 
         {/* Right: select page size */}
         <div className="flex items-center space-x-2 text-sm">

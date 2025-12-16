@@ -29,6 +29,7 @@ interface StakeListState {
   items: StakeItem[]
   total: number
   page: number
+  pageSize: number
   totalPages: number
   loading: boolean
   error: string | null
@@ -38,6 +39,7 @@ const initialState: StakeListState = {
   items: [],
   total: 0,
   page: 1,
+  pageSize: 10,
   totalPages: 1,
   loading: false,
   error: null,
@@ -45,13 +47,15 @@ const initialState: StakeListState = {
 
 export const fetchStakeList = createAsyncThunk<
   StakeListResponse,
-  { stake_status?: string; search?: string; page?: number; page_size?: number }
+  { stake_status?: string; search?: string; page?: number; page_size?: number },
+  { rejectValue: string }
 >('stake/fetchList', async (params, { rejectWithValue }) => {
   try {
     const token =
-      localStorage.getItem('token') || (typeof window !== 'undefined' ? document.cookie : '')
+      (typeof window !== 'undefined' && localStorage.getItem('token')) ||
+      (typeof document !== 'undefined' ? document.cookie : '')
 
-    const res = await axios.get(`${baseURL}stake/list`, {
+    const res = await axios.get<StakeListResponse>(`${baseURL}stake/list`, {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
@@ -66,8 +70,13 @@ export const fetchStakeList = createAsyncThunk<
 
     return res.data
   } catch (err: any) {
-    const message = err.response?.data?.detail || err.message
+    const message =
+      err.response?.data?.detail ||
+      err.response?.data?.message ||
+      err.message ||
+      'Unknown error'
 
+    // Return an empty list if no records found
     if (message === 'No records found') {
       return {
         items: [],
@@ -78,7 +87,7 @@ export const fetchStakeList = createAsyncThunk<
       }
     }
 
-    return rejectWithValue(message || 'Failed to fetch stake list')
+    return rejectWithValue(message)
   }
 })
 
@@ -97,11 +106,12 @@ const stakeListSlice = createSlice({
         state.items = action.payload.items
         state.total = action.payload.total
         state.page = action.payload.page
+        state.pageSize = action.payload.page_size
         state.totalPages = action.payload.total_pages
       })
       .addCase(fetchStakeList.rejected, (state, action) => {
         state.loading = false
-        state.error = action.payload as string
+        state.error = action.payload || 'Failed to fetch stake list'
       })
   },
 })

@@ -83,8 +83,8 @@ export default function Dashboard() {
     : 0
 
   return (
-    <div className="  bg-blue-100">
-      <div className=" bg-white dark:bg-gray-900/50 ">
+    <div className="  bg-blue-100 rounded-2xl">
+      <div className=" bg-white white:bg-gray-900/50 rounded-2xl">
         <div className=" space-y-8">
 
           <Card className="p-6">

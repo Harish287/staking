@@ -49,10 +49,10 @@ export default function Dashboard() {
   }, [error])
 
   const UsersGraph = [
-    { label: 'Last Day', value: data?.users.last_day_users },
-    { label: 'Last Week', value: data?.users.last_week_users },
-    { label: 'Last Month', value: data?.users.last_month_users },
-    { label: 'Last Year', value: data?.users.last_year_users },
+    { label: 'Last Day', value: data?.users?.last_day_users },
+    { label: 'Last Week', value: data?.users?.last_week_users },
+    { label: 'Last Month', value: data?.users?.last_month_users },
+    { label: 'Last Year', value: data?.users?.last_year_users },
   ]
 
   const registrationData = [
@@ -82,17 +82,27 @@ export default function Dashboard() {
   const [selected, setSelected] = useState<null | (typeof registrationData)[0]>(
     null,
   )
+  //  if (loading) {
+  //   return (
+  //     <div className="min-h-screen bg-gradient-to-br from-blue-500 via-purple-600 to-purple-700 flex items-center justify-center p-4">
+  //       <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-8 border border-white/30 shadow-xl">
+  //         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-white mx-auto mb-4"></div>
+  //         <p className="text-white font-medium text-center">Loading data...</p>
+  //       </div>
+  //     </div>
+  //   )
+  // }
 
   return (
     <div className="p-6 space-y-6 min-h-screen bg-gradient-to-r from-blue-600 to-purple-600 text-black">
-      <div className="min-h-screen  rounded-2xl  dark:bg-gray-900/50 p-8">
+      <div className="min-h-screen  rounded-2xl  white:bg-gray-900/50 p-8">
         <div className="max-w-7xl mx-auto space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Total Contracts Card */}
-            <Card className="p-6 bg-white dark:bg-gray-900/50 rounded-2xl shadow-lg transition-transform hover:scale-[1.02] hover:shadow-2xl">
+            <Card className="p-6 bg-white white:bg-gray-900/50 rounded-2xl shadow-lg transition-transform hover:scale-[1.02] hover:shadow-2xl">
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-sm text-gray-500 dark:text-gray-400">
+                  <h2 className="text-sm text-gray-500 white:text-gray-400">
                     TOTAL CONTRACTS
                   </h2>
                   <Image
@@ -105,7 +115,7 @@ export default function Dashboard() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-3xl font-semibold">
-                    {data?.stakes.total_contracts}
+                   {Number(data?.stakes?.total_contracts|| 0 ).toLocaleString("en-US")}
                   </span>
                 </div>
                 <Link href="/admin/stakingcontracts/allcontracts" passHref>
@@ -120,7 +130,7 @@ export default function Dashboard() {
             <Card className="p-6 bg-white">
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-sm text-gray-500 dark:text-gray-400">
+                  <h2 className="text-sm text-gray-500 white:text-gray-400">
                     TOTAL USERS
                   </h2>
 
@@ -131,7 +141,7 @@ export default function Dashboard() {
                       className={`text-xs px-3 py-1 rounded transition ${
                         activeTab === 'kyc'
                           ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700'
+                          : 'bg-gray-100 white:bg-gray-800 text-gray-700'
                       }`}
                     >
                       KYC
@@ -141,7 +151,7 @@ export default function Dashboard() {
                       className={`text-xs px-3 py-1 rounded transition ${
                         activeTab === 'user'
                           ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700'
+                          : 'bg-gray-100 white:bg-gray-800 text-gray-700'
                       }`}
                     >
                       USER
@@ -151,11 +161,11 @@ export default function Dashboard() {
 
                 <div className="flex items-center gap-2">
                   <span className="text-3xl font-semibold">
-                    {activeTab === 'kyc'
+                  {Number(activeTab === 'kyc'
                       ? data?.users?.kyc_completed
-                      : data?.users?.total_users}
+                      : data?.users?.total_users|| 0).toLocaleString("en-US")}
                   </span>
-                  <span className="text-sm bg-blue-100 dark:bg-blue-900/30 text-blue-600 px-2 py-0.5 rounded">
+                  <span className="text-sm bg-blue-100 white:bg-blue-900/30 text-blue-600 px-2 py-0.5 rounded">
                     {activeTab === 'kyc' ? kycPercentage : totalUserPercentage}%
                   </span>
                 </div>
@@ -166,14 +176,14 @@ export default function Dashboard() {
                       <>
                         <div>
                           KYC Completed:
-                          <strong>{data?.users?.kyc_completed}</strong>
+                          <strong> {Number(data?.users?.kyc_completed|| 0).toLocaleString("en-US")}</strong>
                         </div>
                       </>
                     ) : (
                       <>
                         <div>
                           Last Week New Users:{' '}
-                          <strong>{data?.users?.last_week_users}</strong>
+                          <strong>  {Number(data?.users?.last_week_users || 0).toLocaleString("en-US")}</strong>
                         </div>
                       </>
                     )}
@@ -197,17 +207,17 @@ export default function Dashboard() {
             <Card className="p-6 bg-white">
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-sm text-gray-500 dark:text-gray-400">
+                  <h2 className="text-sm text-gray-500 white:text-gray-400">
                     KAIT WALLET
                   </h2>
                   <div className="flex gap-2">
-                    <span className="text-xs bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
+                    <span className="text-xs bg-gray-100 white:bg-gray-800 px-2 py-1 rounded">
                       USDT
                     </span>
-                    <span className="text-xs bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
+                    <span className="text-xs bg-gray-100 white:bg-gray-800 px-2 py-1 rounded">
                       OTHERS
                     </span>
-                    <span className="text-xs bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
+                    <span className="text-xs bg-gray-100 white:bg-gray-800 px-2 py-1 rounded">
                       CORPORATE
                     </span>
                   </div>
@@ -221,7 +231,9 @@ export default function Dashboard() {
                       height={24}
                       className="object-contain"
                     />{' '}
-                    <span className="text-2xl font-semibold">171,057,527</span>
+                   <span className="text-2xl font-semibold">
+                     {Number(data?.metrics?.total_balance || 0).toLocaleString("en-US")}
+                   </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Image
@@ -241,8 +253,8 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <Card className="p-6 col-span-2 bg-white">
               <div className="space-y-4">
-                <h2 className="text-sm text-gray-500 dark:text-gray-400">
-                  Total {data?.users.total_users} Members
+                <h2 className="text-sm text-gray-500 white:text-gray-400">
+                  Total {Number(data?.users?.total_users || 0).toLocaleString("en-US")} Members
                 </h2>
 
                 <div className="flex flex-wrap gap-2">
@@ -253,7 +265,7 @@ export default function Dashboard() {
                       className={`px-4 py-2 rounded-full text-sm font-medium transition ${
                         expandedClub === clubName
                           ? 'bg-violet-600 text-white'
-                          : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200'
+                          : 'bg-gray-100 white:bg-gray-800 text-gray-700 white:text-gray-200'
                       }`}
                     >
                       {clubName}
@@ -262,10 +274,9 @@ export default function Dashboard() {
                 </div>
 
                 {expandedClub && (
-                  <div className="mt-4 text-center text-lg font-semibold text-gray-800 dark:text-gray-100">
+                  <div className="mt-4 text-center text-lg font-semibold text-gray-800 white:text-gray-100">
                     {expandedClub}:{' '}
-                    {data?.clubs?.[expandedClub as keyof typeof data.clubs]}{' '}
-                    members
+                    {Number(data?.clubs?.[expandedClub as keyof typeof data.clubs]|| 0).toLocaleString("en-US")}{' '} members
                   </div>
                 )}
               </div>
@@ -274,18 +285,18 @@ export default function Dashboard() {
             <Card className="p-6 bg-white">
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-sm text-gray-500 dark:text-gray-400">
+                  <h2 className="text-sm text-gray-500 white:text-gray-400">
                     Total Paid Members
                   </h2>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <span className="text-3xl font-semibold">
-                    {data?.stakes.total_users_with_contracts}
+                     {Number(data?.stakes?.total_users_with_contracts|| 0).toLocaleString("en-US")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
+                  <span className="text-sm text-gray-500 white:text-gray-400">
                     Staked Members
                   </span>
                 </div>
@@ -318,9 +329,9 @@ export default function Dashboard() {
                     ].map((metric, index) => (
                       <div
                         key={index}
-                        className="grid grid-cols-2 items-center gap-10 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg"
+                        className="grid grid-cols-2 items-center gap-10 p-3 bg-gray-50 white:bg-gray-800/50 rounded-lg"
                       >
-                        <span className="text-gray-600 dark:text-gray-300 text-left">
+                        <span className="text-gray-600 white:text-gray-300 text-left">
                           {metric.label}
                         </span>
                         <div className="flex items-center justify-start gap-2 text-left">
